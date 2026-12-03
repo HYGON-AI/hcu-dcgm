@@ -14,8 +14,6 @@ package dcgm
 */
 import "C"
 import (
-	"fmt"
-
 	"github.com/golang/glog"
 )
 
@@ -24,7 +22,7 @@ func rsmiInit() (err error) {
 	ret := C.rsmi_init(0)
 	glog.V(5).Infof("go_rsmi_init_ret: %v", ret)
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error go_rsmi_init: %s", err)
+		return wrapAPIError("go_rsmi_init", err, "Error go_rsmi_init: %s", err)
 	}
 	return
 }
@@ -34,7 +32,7 @@ func rsmiShutdown() (err error) {
 	ret := C.rsmi_shut_down()
 	glog.V(5).Infof("go_rsmi_shutdown_ret: %v", ret)
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmi_shutdown: %s", err)
+		return wrapAPIError("rsmi_shutdown", err, "Error rsmi_shutdown: %s", err)
 	}
 	return
 }

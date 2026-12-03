@@ -39,7 +39,7 @@ func rsmiNumMonitorDevices() (gpuNum int, err error) {
 	var p C.uint
 	ret := C.rsmi_num_monitor_devices(&p)
 	if err = errorString(ret); err != nil {
-		return 0, fmt.Errorf("Error go_rsmi_num_monitor_devices_ret: %s", err)
+		return 0, wrapAPIError("go_rsmi_num_monitor_devices_ret", err, "Error go_rsmi_num_monitor_devices_ret: %s", err)
 	}
 	gpuNum = int(p)
 	return gpuNum, nil
@@ -69,8 +69,9 @@ func rsmiDevIdGet(dvInd int) (id int, err error) {
 	var cid C.uint16_t
 	ret := C.rsmi_dev_id_get(C.uint32_t(dvInd), &cid)
 	if err = errorString(ret); err != nil {
-		glog.Errorf("Error rsmiDevIdGet:%v,retStr:%v", err, errorString(ret))
-		return 0, fmt.Errorf("Error rsmiDevIdGet:%v", err)
+		wrapped := wrapAPIError("rsmiDevIdGet", err, "Error rsmiDevIdGet:%v", err)
+		logAPIError(wrapped, "Error rsmiDevIdGet:%v,retStr:%v", err, err)
+		return 0, wrapped
 	}
 	glog.V(5).Infof("rsmiDevIdGet cid:%v", cid)
 	id = int(cid)
@@ -83,7 +84,7 @@ func rsmiDevNameGet(dvInd int) (nameStr string, err error) {
 	name := make([]C.char, uint32(256))
 	ret := C.rsmi_dev_name_get(C.uint32_t(dvInd), &name[0], 256)
 	if err = errorString(ret); err != nil {
-		return nameStr, fmt.Errorf("Error go_rsmi_dev_name_get: %s", err)
+		return nameStr, wrapAPIError("go_rsmi_dev_name_get", err, "Error go_rsmi_dev_name_get: %s", err)
 	}
 	nameStr = C.GoString(&name[0])
 	//glog.V(5).Infof("rsmiDevNameGet:", nameStr)
@@ -104,8 +105,8 @@ func rsmiDevVendorNameGet(dvInd int) (bname string, err error) {
 	cbname := make([]C.char, uint32(256))
 	ret := C.rsmi_dev_vendor_name_get(C.uint32_t(dvInd), &cbname[0], 80)
 	if err = errorString(ret); err != nil {
-		glog.Errorf("Error rsmi_dev_vendor_name_get:%v", err)
-		return bname, fmt.Errorf("Error rsmi_dev_vendor_name_get:%v", err)
+		logAPIError(err, "Error rsmi_dev_vendor_name_get:%v", err)
+		return bname, wrapAPIError("rsmi_dev_vendor_name_get", err, "Error rsmi_dev_vendor_name_get:%v", err)
 	}
 	bname = C.GoString(&cbname[0])
 	//glog.V(5).Infof("rsmiDevVendorNameGet:%v", bname)
@@ -117,7 +118,7 @@ func rsmiDevVramVendorGet(dvInd int) (result string, err error) {
 	bname := make([]C.char, uint32(256))
 	ret := C.rsmi_dev_vram_vendor_get(C.uint32_t(dvInd), &bname[0], 80)
 	if err = errorString(ret); err != nil {
-		return "", fmt.Errorf("Error rsmi_dev_vram_vendor_get:%s", err)
+		return "", wrapAPIError("rsmi_dev_vram_vendor_get", err, "Error rsmi_dev_vram_vendor_get:%s", err)
 	}
 	result = C.GoString(&bname[0])
 	glog.V(5).Infof("rsmiDevVramVendorGet: %v", result)
@@ -129,8 +130,8 @@ func rsmiDevSerialNumberGet(dvInd int) (serialNumber string, err error) {
 	cserialNumber := make([]C.char, uint32(256))
 	ret := C.rsmi_dev_serial_number_get(C.uint32_t(dvInd), &cserialNumber[0], 256)
 	if err = errorString(ret); err != nil {
-		glog.Errorf("Error rsmi_dev_serial_number_get:%v, errstr:%v", err, errorString(ret))
-		return "", fmt.Errorf("Error rsmi_dev_serial_number_get:%s", err)
+		logAPIError(err, "Error rsmi_dev_serial_number_get:%v, errstr:%v", err, err)
+		return "", wrapAPIError("rsmi_dev_serial_number_get", err, "Error rsmi_dev_serial_number_get:%s", err)
 	}
 	serialNumber = C.GoString(&cserialNumber[0])
 	//glog.V(5).Infof("Serial number: %v", serialNumber)
@@ -142,8 +143,8 @@ func rsmiDevSubsystemIdGet(dvInd int) (subSystemId int, err error) {
 	var id C.uint16_t
 	ret := C.rsmi_dev_subsystem_id_get(C.uint32_t(dvInd), &id)
 	if err = errorString(ret); err != nil {
-		glog.Errorf("Error rsmi_dev_subsystem_id_get:%v", err)
-		return subSystemId, fmt.Errorf("Error rsmi_dev_subsystem_id_get:%s", err)
+		logAPIError(err, "Error rsmi_dev_subsystem_id_get:%v", err)
+		return subSystemId, wrapAPIError("rsmi_dev_subsystem_id_get", err, "Error rsmi_dev_subsystem_id_get:%s", err)
 	}
 	glog.V(5).Infof("rsmi_dev_subsystem_id_get:%v", id)
 	subSystemId = int(id)
@@ -155,8 +156,8 @@ func rsmiDevSubsystemNameGet(dvInd int) (subSystemName string, err error) {
 	csubSystemName := make([]C.char, uint32(256))
 	ret := C.rsmi_dev_subsystem_name_get(C.uint32_t(dvInd), &csubSystemName[0], 256)
 	if err = errorString(ret); err != nil {
-		glog.Errorf("Error rsmi_dev_subsystem_name_get:%v", err)
-		return subSystemName, fmt.Errorf("Error rsmi_dev_subsystem_name_get:%s", err)
+		logAPIError(err, "Error rsmi_dev_subsystem_name_get:%v", err)
+		return subSystemName, wrapAPIError("rsmi_dev_subsystem_name_get", err, "Error rsmi_dev_subsystem_name_get:%s", err)
 	}
 	subSystemName = C.GoString(&csubSystemName[0])
 	glog.V(5).Infof("rsmiDevSubsystemNameGet:%v", subSystemName)
@@ -175,8 +176,8 @@ func rsmiDevUniqueIdGet(dvInd int) (uniqueId int64, err error) {
 	var cuniqueId C.uint64_t
 	ret := C.rsmi_dev_unique_id_get(C.uint32_t(dvInd), &cuniqueId)
 	if err = errorString(ret); err != nil {
-		glog.Errorf("Error rsmi_dev_unique_id_get:%v, retstr:%v", ret, errorString(ret))
-		return uniqueId, fmt.Errorf("Error rsmi_dev_unique_id_get:%s", err)
+		logAPIError(err, "Error rsmi_dev_unique_id_get:%v, retstr:%v", ret, err)
+		return uniqueId, wrapAPIError("rsmi_dev_unique_id_get", err, "Error rsmi_dev_unique_id_get:%s", err)
 	}
 	uniqueId = int64(cuniqueId)
 	//glog.V(5).Infof("rsmiDevUniqueIdGet:%v", uint64(uniqueId))
@@ -197,7 +198,7 @@ func rsmiDevPciBandwidthGet(dvInd int) (pcieBandwidth PcieBandwidth, err error) 
 	var bandwidth C.rsmi_pcie_bandwidth_t
 	ret := C.rsmi_dev_pci_bandwidth_get(C.uint32_t(dvInd), &bandwidth)
 	if err = errorString(ret); err != nil {
-		return pcieBandwidth, fmt.Errorf("Error rsmi_dev_pci_bandwidth_get%s", err)
+		return pcieBandwidth, wrapAPIError("rsmi_dev_pci_bandwidth_get", err, "Error rsmi_dev_pci_bandwidth_get%s", err)
 	}
 	// 先读取 transfer_rate 的基本字段
 	tr := bandwidth.transfer_rate
@@ -226,7 +227,7 @@ func rsmiDevPciIdGet(dvInd int) (bdfid int64, err error) {
 	var cbdfid C.uint64_t
 	ret := C.rsmi_dev_pci_id_get(C.uint32_t(dvInd), &cbdfid)
 	if err = errorString(ret); err != nil {
-		glog.Errorf("rsmi_dev_pci_id_get err:%v", err.Error())
+		logAPIError(err, "rsmi_dev_pci_id_get err:%v", err.Error())
 		return bdfid, err
 	}
 	bdfid = int64(cbdfid)
@@ -238,8 +239,8 @@ func rsmiTopoNumaAffinityGet(dvInd int) (namaNode int, err error) {
 	var cnamaNode C.int32_t
 	ret := C.rsmi_topo_numa_affinity_get(C.uint32_t(dvInd), &cnamaNode)
 	if err = errorString(ret); err != nil {
-		glog.Errorf("Error rsmi_topo_numa_affinity_get ret:%v, retstr:%v", ret, errorString(ret))
-		return namaNode, fmt.Errorf("Error rsmi_topo_numa_affinity_get:%s", err)
+		logAPIError(err, "Error rsmi_topo_numa_affinity_get ret:%v, retstr:%v", ret, err)
+		return namaNode, wrapAPIError("rsmi_topo_numa_affinity_get", err, "Error rsmi_topo_numa_affinity_get:%s", err)
 	}
 	namaNode = int(cnamaNode)
 	return
@@ -251,7 +252,7 @@ func rsmiDevPciThroughputGet(dvInd int) (sent int64, received int64, maxPktSz in
 	ret := C.rsmi_dev_pci_throughput_get(C.uint32_t(dvInd), &csent, &creceived, &cmaxpktsz)
 	//glog.V(5).Infof("rsmi_dev_pci_throughput_get ret:%v ,retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return 0, 0, 0, fmt.Errorf("Error rsmi_dev_pci_throughput_get:%s", err)
+		return 0, 0, 0, wrapAPIError("rsmi_dev_pci_throughput_get", err, "Error rsmi_dev_pci_throughput_get:%s", err)
 	}
 	//glog.V(5).Infof("csent: %v, creceived: %v, cmaxpktsz: %v", csent, creceived, cmaxpktsz)
 	sent = int64(csent)
@@ -266,7 +267,7 @@ func rsmiDevPciReplayCounterGet(dvInd int) (counter int64, err error) {
 	var ccounter C.uint64_t
 	ret := C.rsmi_dev_pci_replay_counter_get(C.uint32_t(dvInd), &ccounter)
 	if err = errorString(ret); err != nil {
-		return counter, fmt.Errorf("Error rsmi_dev_pci_replay_counter_get:%s", err)
+		return counter, wrapAPIError("rsmi_dev_pci_replay_counter_get", err, "Error rsmi_dev_pci_replay_counter_get:%s", err)
 	}
 	counter = int64(ccounter)
 	glog.V(5).Infof("counter:%v", ccounter)
@@ -278,7 +279,7 @@ func rsmiDevPciBandwidthSet(dvInd int, bwBitmask int64) (err error) {
 	ret := C.rsmi_dev_pci_bandwidth_set(C.uint32_t(dvInd), C.uint64_t(bwBitmask))
 	glog.V(5).Infof("rsmiDevPciBandwidthSet, ret:%v ,retStr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmiDevPciBandwidthSet:%v", err)
+		return wrapAPIError("rsmiDevPciBandwidthSet", err, "Error rsmiDevPciBandwidthSet:%v", err)
 	}
 	return
 }
@@ -291,7 +292,7 @@ func rsmiDevPowerAveGet(dvInd int, senserId int) (power int64, err error) {
 	ret := C.rsmi_dev_power_ave_get(C.uint32_t(dvInd), C.uint32_t(senserId), &cpower)
 	//glog.V(5).Infof("rsmi_dev_power_ave_get, ret:%v, retStr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return power, fmt.Errorf("Error rsmiDevPowerAveGet:%v", err)
+		return power, wrapAPIError("rsmiDevPowerAveGet", err, "Error rsmiDevPowerAveGet:%v", err)
 	}
 	power = int64(cpower)
 	return
@@ -303,8 +304,8 @@ func rsmiDevEnergyCountGet(dvInd int) (power uint64, counterResolution float32, 
 	var cCounterResolution C.float
 	var cTimestamp C.uint64_t
 	ret := C.rsmi_dev_energy_count_get(C.uint32_t(dvInd), &cPower, &cCounterResolution, &cTimestamp)
-	if ret != C.RSMI_STATUS_SUCCESS {
-		return 0, 0, 0, fmt.Errorf("Error in rsmi_dev_energy_count_get: %s", errorString(ret))
+	if err := errorString(ret); err != nil {
+		return 0, 0, 0, wrapAPIError("rsmi_dev_energy_count_get", err, "Error in rsmi_dev_energy_count_get: %s", err)
 	}
 	return uint64(cPower), float32(cCounterResolution), uint64(cTimestamp), nil
 }
@@ -315,7 +316,7 @@ func rsmiDevPowerCapGet(dvInd int, senserId int) (power int64, err error) {
 	ret := C.rsmi_dev_power_cap_get(C.uint32_t(dvInd), C.uint32_t(senserId), &cpower)
 	//glog.V(5).Infof("rsmi_dev_power_cap_get ret:%v, retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return power, fmt.Errorf("Error rsmiDevPowerCapGet:%s", err)
+		return power, wrapAPIError("rsmiDevPowerCapGet", err, "Error rsmiDevPowerCapGet:%s", err)
 	}
 	power = int64(cpower)
 	return
@@ -327,7 +328,7 @@ func rsmiDevPowerCapRangeGet(dvInd int, senserId int) (max, min int64, err error
 	ret := C.rsmi_dev_power_cap_range_get(C.uint32_t(dvInd), C.uint32_t(senserId), &cmax, &cmin)
 	glog.V(5).Infof("rsmiDevPowerCapRangeGet ret:%v ,retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return max, min, fmt.Errorf("Error rsmiDevPowerCapRangeGet:%s", err)
+		return max, min, wrapAPIError("rsmiDevPowerCapRangeGet", err, "Error rsmiDevPowerCapRangeGet:%s", err)
 	}
 	glog.V(5).Infof("cmin:%v cmax:%v", cmin, cmax)
 	max, min = int64(cmax), int64(cmin)
@@ -343,7 +344,7 @@ func rsmiDevMemoryTotalGet(dvInd int, memoryType RSMIMemoryType) (total int64, e
 	ret := C.rsmi_dev_memory_total_get(C.uint32_t(dvInd), C.rsmi_memory_type_t(memoryType), &ctotal)
 	//glog.V(5).Infof("rsmi_dev_memory_total_get ret:%v ,retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return total, fmt.Errorf("Error rsmiDevMemoryTotalGet:%s", err)
+		return total, wrapAPIError("rsmiDevMemoryTotalGet", err, "Error rsmiDevMemoryTotalGet:%s", err)
 	}
 	total = int64(ctotal)
 	//glog.V(5).Infof("memory_total:", total)
@@ -356,7 +357,7 @@ func rsmiDevMemoryUsageGet(dvInd int, memoryType RSMIMemoryType) (used int64, er
 	ret := C.rsmi_dev_memory_usage_get(C.uint32_t(dvInd), C.rsmi_memory_type_t(memoryType), &cused)
 	//glog.V(5).Infof("rsmi_dev_memory_usage_get ret:%v ,retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return used, fmt.Errorf("Error rsmiDevMemoryUsageGet:%s", err)
+		return used, wrapAPIError("rsmiDevMemoryUsageGet", err, "Error rsmiDevMemoryUsageGet:%s", err)
 	}
 	used = int64(cused)
 	//glog.V(5).Infof("memory_used:", used)
@@ -368,7 +369,7 @@ func rsmiDevMemoryBusyPercentGet(dvInd int) (busyPercent int, err error) {
 	var cbusyPercent C.uint32_t
 	ret := C.rsmi_dev_memory_busy_percent_get(C.uint32_t(dvInd), &cbusyPercent)
 	if err = errorString(ret); err != nil {
-		return busyPercent, fmt.Errorf("Error rsmi_dev_memory_busy_percent_get:%s", err)
+		return busyPercent, wrapAPIError("rsmi_dev_memory_busy_percent_get", err, "Error rsmi_dev_memory_busy_percent_get:%s", err)
 	}
 	busyPercent = int(cbusyPercent)
 	glog.V(5).Infof("busy_percent:%v", busyPercent)
@@ -379,8 +380,8 @@ func rsmiDevMemoryBusyPercentGet(dvInd int) (busyPercent int, err error) {
 func rsmiDevMemoryReservedPagesGet(dvInd int) (numPages int, records []RetiredPageRecord, err error) {
 	var cnumPages C.uint32_t
 	ret := C.rsmi_dev_memory_reserved_pages_get(C.uint32_t(dvInd), &cnumPages, nil)
-	if ret != 0 {
-		return 0, nil, fmt.Errorf("failed to get the number of pages, error code: %d", ret)
+	if err := errorString(ret); err != nil {
+		return 0, nil, wrapAPIError("Retired page count query", err, "failed to get the number of pages, error code: %d", ret)
 	}
 	glog.V(5).Infof("cnumPages:%v", int(cnumPages))
 	numPages = int(cnumPages)
@@ -389,8 +390,8 @@ func rsmiDevMemoryReservedPagesGet(dvInd int) (numPages int, records []RetiredPa
 	}
 	cRecords := make([]C.rsmi_retired_page_record_t, numPages)
 	ret = C.rsmi_dev_memory_reserved_pages_get(C.uint32_t(dvInd), &cnumPages, (*C.rsmi_retired_page_record_t)(unsafe.Pointer(&cRecords[0])))
-	if ret != 0 {
-		return 0, nil, fmt.Errorf("failed to get the page records, error code: %d", ret)
+	if err := errorString(ret); err != nil {
+		return 0, nil, wrapAPIError("Retired page records query", err, "failed to get the page records, error code: %d", ret)
 	}
 
 	records = make([]RetiredPageRecord, numPages)
@@ -412,7 +413,7 @@ func rsmiDevFanRpmsGet(dvInd, sensorInd int) (speed int64, err error) {
 	ret := C.rsmi_dev_fan_rpms_get(C.uint32_t(dvInd), C.uint32_t(sensorInd), &cspeed)
 	glog.V(5).Infof("rsmi_dev_fan_rpms_get: ret:%v ,retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return speed, fmt.Errorf("Error rsmi_dev_fan_rpms_get:%s", err)
+		return speed, wrapAPIError("rsmi_dev_fan_rpms_get", err, "Error rsmi_dev_fan_rpms_get:%s", err)
 	}
 	speed = int64(cspeed)
 	glog.V(5).Infof("rsmi_dev_fan_rpms_get speed value: %v", speed)
@@ -425,7 +426,7 @@ func rsmiDevFanSpeedGet(dvInd, sensorInd int) (speed int64, err error) {
 	ret := C.rsmi_dev_fan_speed_get(C.uint32_t(dvInd), C.uint32_t(sensorInd), &cspeed)
 	glog.V(5).Infof("rsmi_dev_fan_speed_get ret:%v ,retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return speed, fmt.Errorf("Error rsmiDevFanSpeedGet:%s", err)
+		return speed, wrapAPIError("rsmiDevFanSpeedGet", err, "Error rsmiDevFanSpeedGet:%s", err)
 	}
 	speed = int64(cspeed)
 	return
@@ -437,7 +438,7 @@ func rsmiDevFanSpeedMaxGet(dvInd, sensorInd int) (maxSpeed int64, err error) {
 	ret := C.rsmi_dev_fan_speed_max_get(C.uint32_t(dvInd), C.uint32_t(sensorInd), &cmaxSpeed)
 	glog.V(5).Infof("rsmi_dev_fan_speed_max_get ret:%v ,retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return maxSpeed, fmt.Errorf("Error rsmiDevFanSpeedMaxGet:%s", err)
+		return maxSpeed, wrapAPIError("rsmiDevFanSpeedMaxGet", err, "Error rsmiDevFanSpeedMaxGet:%s", err)
 	}
 	maxSpeed = int64(cmaxSpeed)
 	return
@@ -448,13 +449,13 @@ func rsmiDevOdVoltCurveRegionsGet(dvInd int) (numRegions int, regions []RSMIFreq
 	var cnumRegions C.uint32_t
 	ret := C.rsmi_dev_od_volt_curve_regions_get(C.uint32_t(dvInd), &cnumRegions, nil)
 	if err = errorString(ret); err != nil {
-		return 0, nil, fmt.Errorf("Error dev_od_volt_curve_regions_get: %v", err)
+		return 0, nil, wrapAPIError("dev_od_volt_curve_regions_get", err, "Error dev_od_volt_curve_regions_get: %v", err)
 	}
 
 	cbuffer := make([]C.rsmi_freq_volt_region_t, cnumRegions)
 	ret = C.rsmi_dev_od_volt_curve_regions_get(C.uint32_t(dvInd), &cnumRegions, &cbuffer[0])
 	if err = errorString(ret); err != nil {
-		return 0, nil, fmt.Errorf("Error dev_od_volt_curve_regions_get: %v", err)
+		return 0, nil, wrapAPIError("dev_od_volt_curve_regions_get", err, "Error dev_od_volt_curve_regions_get: %v", err)
 	}
 
 	regions = make([]RSMIFreqVoltRegion, cnumRegions)
@@ -480,7 +481,7 @@ func rsmiDevPowerProfilePresetsGet(dvInd, sensorInd int) (powerProfileStatus Pow
 	ret := C.rsmi_dev_power_profile_presets_get(C.uint32_t(dvInd), C.uint32_t(sensorInd), &cpowerProfileStatus)
 	glog.V(5).Infof("rsmi_dev_power_profile_presets_get ret:%v, retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return powerProfileStatus, fmt.Errorf("Error dev_power_profile_presets_get:%s", err)
+		return powerProfileStatus, wrapAPIError("dev_power_profile_presets_get", err, "Error dev_power_profile_presets_get:%s", err)
 	}
 	powerProfileStatus = PowerProfileStatus{
 		AvailableProfiles: BitField(cpowerProfileStatus.available_profiles),
@@ -497,7 +498,7 @@ func rsmiVersionGet() (version DevVersion, err error) {
 	var cVersion C.rsmi_version_t
 	ret := C.rsmi_version_get(&cVersion)
 	if err = errorString(ret); err != nil {
-		return version, fmt.Errorf("Error to get version: %s", err)
+		return version, wrapAPIError("version", err, "Error to get version: %s", err)
 	}
 	version = DevVersion{
 		Major: uint32(cVersion.major),
@@ -514,7 +515,7 @@ func rsmiVersionStrGet(component SwComponent, len int) (varStr string, err error
 	cvarStr := make([]C.char, len)
 	ret := C.rsmi_version_str_get(C.rsmi_sw_component_t(component), (*C.char)(unsafe.Pointer(&cvarStr[0])), C.uint32_t(len))
 	if err = errorString(ret); err != nil {
-		return "", fmt.Errorf("Error rsmi_version_str_get:%s", err)
+		return "", wrapAPIError("rsmi_version_str_get", err, "Error rsmi_version_str_get:%s", err)
 	}
 	varStr = C.GoString(&cvarStr[0])
 	return
@@ -525,7 +526,7 @@ func rsmiDevVbiosVersionGet(dvInd, len int) (vbios string, err error) {
 	cvbios := make([]C.char, len)
 	ret := C.rsmi_dev_vbios_version_get(C.uint32_t(dvInd), &cvbios[0], C.uint32_t(len))
 	if err = errorString(ret); err != nil {
-		return vbios, fmt.Errorf("Error rsmi_dev_vbios_version_get:%s", err)
+		return vbios, wrapAPIError("rsmi_dev_vbios_version_get", err, "Error rsmi_dev_vbios_version_get:%s", err)
 	}
 	vbios = C.GoString(&cvbios[0])
 	return
@@ -536,7 +537,7 @@ func rsmiDevFirmwareVersionGet(dvInd int, fwBlock RSMIFwBlock) (fwVersion int64,
 	var cfwBlock C.uint64_t
 	ret := C.rsmi_dev_firmware_version_get(C.uint32_t(dvInd), C.rsmi_fw_block_t(fwBlock), &cfwBlock)
 	if err = errorString(ret); err != nil {
-		return fwVersion, fmt.Errorf("Error rsmi_dev_firmware_version_get:%s", err)
+		return fwVersion, wrapAPIError("rsmi_dev_firmware_version_get", err, "Error rsmi_dev_firmware_version_get:%s", err)
 	}
 	fwVersion = int64(cfwBlock)
 	return
@@ -550,7 +551,7 @@ func dfBandwidth(dvInd int, bandwidthType int) (dfBandwidthInfo DFBandwidthInfo,
 	ret := C.rsmi_dev_df_bandwidth_get(C.uint32_t(dvInd), C.RSMI_DF_BW_TYPE(bandwidthType), &dfBandwidth)
 	glog.V(5).Infof("rsmi_dev_df_bandwidth_get:%v", ret)
 	if err = errorString(ret); err != nil {
-		err = fmt.Errorf("failed to get bandwidth info, error code: %d", int(ret))
+		err = wrapAPIError("DF bandwidth", err, "failed to get bandwidth info, error code: %d", int(ret))
 		return
 	}
 
@@ -592,19 +593,22 @@ func xhclBandwidth(dvInd int, linkId int, direction int, delay int) (info XhclBa
 	glog.V(5).Infof("rsmi_dev_xhcl_bandwidth_get returned: %v", ret)
 	glog.V(5).Infof("rsmi_xhcl_bandwidth_info_t: %v", cinfo)
 
-	if RSMIStatus(ret) == RSMI_STATUS_NOT_SUPPORTED {
-		glog.V(4).Infof(
-			"xhcl bandwidth not supported: device=%d link=%d direction=%d",
+	err = errorString(ret)
+	if unsupported := asUnsupported(err); unsupported != nil {
+		glog.Infof(
+			"XHCL bandwidth%s: device=%d link=%d direction=%d. Details: %v",
+			unsupportedByDeviceOrDriver,
 			dvInd,
 			linkId,
 			direction,
+			unsupported.cause,
 		)
 		return info, nil
 	}
 
-	if err := errorString(ret); err != nil {
-		glog.Errorf("failed to get xhcl bandwidth info: %v", err)
-		return info, fmt.Errorf("failed to get xhcl bandwidth info: %w", err)
+	if err != nil {
+		logAPIError(err, "failed to get xhcl bandwidth info: %v", err)
+		return info, wrapAPIError("XHCL bandwidth", err, "failed to get xhcl bandwidth info: %w", err)
 	}
 
 	// 逐个读取 cinfo.bw[i]
@@ -640,10 +644,11 @@ func umcBandwidth(dvInd int, chanId int, delay int) (info UMCBandwidthInfo, err 
 		C.int(delay),
 		&cinfo,
 	)
-	glog.V(5).Infof("rsmi_dev_umc_bandwidth_get returned: %v", errorString(ret))
+	err = errorString(ret)
+	glog.V(5).Infof("rsmi_dev_umc_bandwidth_get returned: %v", err)
 	glog.V(5).Infof("rsmi_dev_umc_bandwidth_get: %v", cinfo)
-	if err = errorString(ret); err != nil {
-		err = fmt.Errorf("failed to get umc bandwidth info: %w", err)
+	if err != nil {
+		err = wrapAPIError("UMC bandwidth", err, "failed to get umc bandwidth info: %w", err)
 		return
 	}
 
@@ -664,7 +669,7 @@ func dmiGetDeviceCount() (count int, err error) {
 	ret := C.dmiGetDeviceCount(&ccount)
 	glog.V(5).Infof("dmiGetDeviceCount:%v,retmessage:%v", ret, dmiErrorString(ret))
 	if err = dmiErrorString(ret); err != nil {
-		return 0, fmt.Errorf("Error vDeviceCount:%s", err)
+		return 0, wrapAPIError("vDeviceCount", err, "Error vDeviceCount:%s", err)
 	}
 	count = int(ccount)
 	glog.V(5).Infof("dmiDeviceCount:%v", count)
@@ -677,7 +682,7 @@ func dmiGetDeviceInfo(dvInd int) (deviceInfo DMIDeviceInfo, err error) {
 	ret := C.dmiGetDeviceInfo(C.int(dvInd), &cdeviceInfo)
 	glog.V(5).Infof("dmiDeviceInfo ret:%v,cdeviceInfo:%v", ret, cdeviceInfo)
 	if err = dmiErrorString(ret); err != nil {
-		return deviceInfo, fmt.Errorf("Error dmiGetDeviceInfo:%s", err)
+		return deviceInfo, wrapAPIError("dmiGetDeviceInfo", err, "Error dmiGetDeviceInfo:%s", err)
 	}
 	// 创建一个新的变量来存储 name 字段
 	var deviceName [DMI_NAME_SIZE]byte
@@ -702,7 +707,7 @@ func dmiGetMaxVDeviceCount() (count int, err error) {
 	var ccount C.int
 	ret := C.dmiGetMaxVDeviceCount(&ccount)
 	if err = dmiErrorString(ret); err != nil {
-		return 0, fmt.Errorf("Error dmiGetMaxVDeviceCount:%s", err)
+		return 0, wrapAPIError("dmiGetMaxVDeviceCount", err, "Error dmiGetMaxVDeviceCount:%s", err)
 	}
 	count = int(ccount)
 	return
@@ -714,7 +719,7 @@ func dmiGetVDeviceCount() (count int, err error) {
 	ret := C.dmiGetVDeviceCount(&ccount)
 	glog.V(5).Infof("dmiGetVDeviceCount ret:%v,retmessage:%v", ret, dmiErrorString(ret))
 	if err = dmiErrorString(ret); err != nil {
-		return 0, fmt.Errorf("Error dmiGetVDeviceCount:%s", err)
+		return 0, wrapAPIError("dmiGetVDeviceCount", err, "Error dmiGetVDeviceCount:%s", err)
 	}
 	count = int(ccount)
 	glog.V(5).Infof("dmiGetVDeviceCount:%v", count)
@@ -750,7 +755,7 @@ func dmiGetVDeviceInfo(vDvInd int) (vDeviceInfo VDeviceInfo, err error) {
 		ContainerID:       uint64(cvDeviceInfo.container_id),
 		DvInd:             int(cvDeviceInfo.device_id),
 		VPercent:          percent,
-		SubsystemTypeName: ConvertASCIIToString(deviceName[:]),
+		SubsystemTypeName: NormalizeDevTypeName(ConvertASCIIToString(deviceName[:])),
 	}
 	glog.V(5).Infof("vDeviceInfo: %v", vDeviceInfo)
 	return
@@ -762,7 +767,7 @@ func dmiGetDeviceRemainingInfo(dvInd int) (cus, memories uint64, err error) {
 	ret := C.dmiGetDeviceRemainingInfo(C.int(dvInd), &ccus, &cmemories)
 	glog.V(5).Infof("dmiGetDeviceRemainingInfo ret:%v, retstr:%v", ret, dmiErrorString(ret))
 	if err = dmiErrorString(ret); err != nil {
-		return cus, memories, fmt.Errorf("Error dmiGetDeviceRemainingInfo:%s", err)
+		return cus, memories, wrapAPIError("dmiGetDeviceRemainingInfo", err, "Error dmiGetDeviceRemainingInfo:%s", err)
 	}
 	cus = uint64(ccus)
 	memories = uint64(cmemories)
@@ -840,7 +845,7 @@ func dmiCreateVDevices(dvInd int, vDevCount int, vDevCUs []int, vDevMemSize []in
 	)
 	glog.V(5).Infof("dmiCreateVDevices ret:%v ,err:%v", ret, dmiErrorString(ret))
 	if err = dmiErrorString(ret); err != nil {
-		return vdevIDs, fmt.Errorf("Error dmiCreateVDevices:%s", err)
+		return vdevIDs, wrapAPIError("dmiCreateVDevices", err, "Error dmiCreateVDevices:%s", err)
 	}
 
 	// 获取调用后的配置文件列表
@@ -891,7 +896,7 @@ func dmiDestroyVDevices(dvInd int) (err error) {
 	ret := C.dmiDestroyVDevices(C.int(dvInd))
 	glog.V(5).Infof("dmiDestroyVDevices ret:%v", ret)
 	if err = dmiErrorString(ret); err != nil {
-		return fmt.Errorf("Error dmiDestroyVDevices:%s", err)
+		return wrapAPIError("dmiDestroyVDevices", err, "Error dmiDestroyVDevices:%s", err)
 	}
 	return
 }
@@ -902,7 +907,7 @@ func dmiDestroySingleVDevice(vDvInd int) (err error) {
 	ret := C.dmiDestroySingleVDevice(C.int(vDvInd))
 	glog.V(5).Infof("dmiDestroySingleVDevice ret:%v", ret)
 	if err = dmiErrorString(ret); err != nil {
-		return fmt.Errorf("Error dmiDestroySingleVDevice:%s", err)
+		return wrapAPIError("dmiDestroySingleVDevice", err, "Error dmiDestroySingleVDevice:%s", err)
 	}
 	return
 }
@@ -912,7 +917,7 @@ func dmiUpdateSingleVDevice(vDvInd int, vDevCUs int, vDevMemSize int) (err error
 	ret := C.dmiUpdateSingleVDevice(C.int(vDvInd), C.int(vDevCUs), C.int(vDevMemSize))
 	glog.V(5).Infof("dmiUpdateSingleVDevice ret:%v, retstr:%v", ret, dmiErrorString(ret))
 	if err = dmiErrorString(ret); err != nil {
-		return fmt.Errorf("Error dmiUpdateSingleVDevice:%s", err)
+		return wrapAPIError("dmiUpdateSingleVDevice", err, "Error dmiUpdateSingleVDevice:%s", err)
 	}
 	return
 }
@@ -922,7 +927,7 @@ func dmiStartVDevice(vDvInd int) (err error) {
 	ret := C.dmiStartVDevice(C.int(vDvInd))
 	glog.V(5).Infof("StartVDevice ret:%v", ret)
 	if err = dmiErrorString(ret); err != nil {
-		return fmt.Errorf("Error dmiStartVDevice:%s", err)
+		return wrapAPIError("dmiStartVDevice", err, "Error dmiStartVDevice:%s", err)
 	}
 	return
 }
@@ -932,7 +937,7 @@ func dmiStopVDevice(vDvInd int) (err error) {
 	ret := C.dmiStopVDevice(C.int(vDvInd))
 	glog.V(5).Infof("dmiStopVDevice ret:%v,retmessage:%v", ret, dmiErrorString(ret))
 	if err = dmiErrorString(ret); err != nil {
-		return fmt.Errorf("Error dmiStopVDevice:%s", err)
+		return wrapAPIError("dmiStopVDevice", err, "Error dmiStopVDevice:%s", err)
 	}
 	return
 }
@@ -943,7 +948,7 @@ func dmiGetDevBusyPercent(dvInd int) (percent int, err error) {
 	ret := C.dmiGetDevBusyPercent(C.int(dvInd), &cpercent)
 	glog.V(5).Infof("dmiGetDevBusyPercent ret:%v,retmessage:%v", ret, dmiErrorString(ret))
 	if err = dmiErrorString(ret); err != nil {
-		return percent, fmt.Errorf("Error dmiGetDevBusyPercent:%s", err)
+		return percent, wrapAPIError("dmiGetDevBusyPercent", err, "Error dmiGetDevBusyPercent:%s", err)
 	}
 	percent = int(cpercent)
 	glog.V(5).Infof("dmiGetDevBusyPercent: %v", percent)
@@ -1027,7 +1032,7 @@ func dmiGetVDevBusyPercent(vDvInd int) (percent int, err error) {
 	)
 
 	if err = dmiErrorString(ret); err != nil {
-		return 0, fmt.Errorf("Error dmiGetVDevBusyPercent: %s", err)
+		return 0, wrapAPIError("dmiGetVDevBusyPercent", err, "Error dmiGetVDevBusyPercent: %s", err)
 	}
 
 	percent = int(cpercent)
@@ -1039,7 +1044,7 @@ func dmiGetVDevBusyPercent(vDvInd int) (percent int, err error) {
 func dmiSetEncryptionVMStatus(status bool) (err error) {
 	ret := C.dmiSetEncryptionVMStatus(C.bool(status))
 	if err = dmiErrorString(ret); err != nil {
-		return fmt.Errorf("Error dmiSetEncryptionVMStatus:%s", err)
+		return wrapAPIError("dmiSetEncryptionVMStatus", err, "Error dmiSetEncryptionVMStatus:%s", err)
 	}
 	return
 }
@@ -1049,7 +1054,7 @@ func dmiGetEncryptionVMStatus() (status bool, err error) {
 	var cstatus C.bool
 	ret := C.dmiGetEncryptionVMStatus(&cstatus)
 	if err = dmiErrorString(ret); err != nil {
-		return false, fmt.Errorf("Error dmiGetEncryptionVMStatus:%s", err)
+		return false, wrapAPIError("dmiGetEncryptionVMStatus", err, "Error dmiGetEncryptionVMStatus:%s", err)
 	}
 	status = bool(cstatus)
 	glog.V(5).Infof("DmiGetEncryptionVMStatus: %v", status)
@@ -1060,7 +1065,7 @@ func rsmiDevGpuReset(dvInd int) (err error) {
 	ret := C.rsmi_dev_gpu_reset(C.uint32_t(dvInd))
 	glog.V(5).Infof("rsmi_dev_gpu_reset ret:%v, retStr: %v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmi_dev_gpu_reset:%s", err)
+		return wrapAPIError("rsmi_dev_gpu_reset", err, "Error rsmi_dev_gpu_reset:%s", err)
 	}
 	return
 }
@@ -1124,7 +1129,7 @@ func rsmiDevCuUsageGet(dvInd int) (percent float32, err error) {
 	ret := C.rsmi_dev_cu_usage_get(C.uint32_t(dvInd), &cpercent)
 	glog.V(5).Infof("rsmi_dev_cu_usage_get ret:%v, retStr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return percent, fmt.Errorf("Error rsmi_dev_cu_usage_get:%s", err)
+		return percent, wrapAPIError("rsmi_dev_cu_usage_get", err, "Error rsmi_dev_cu_usage_get:%s", err)
 	}
 	percent = float32(cpercent)
 	glog.V(5).Infof("rsmiDevCuUsageGet dvInd:%v percent:%v", dvInd, percent)
@@ -1154,7 +1159,7 @@ func rsmiDevHcuUtilGet(dvInd int, duration int) (percent float32, err error) {
 	ret := C.rsmi_dev_hcu_util_get(C.uint32_t(dvInd), C.uint32_t(duration), &cpercent)
 	glog.V(5).Infof("rsmi_dev_hcu_util_get ret:%v, retStr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return percent, fmt.Errorf("Error rsmi_dev_hcu_util_get:%s", err)
+		return percent, wrapAPIError("rsmi_dev_hcu_util_get", err, "Error rsmi_dev_hcu_util_get:%s", err)
 	}
 	percent = float32(cpercent)
 	glog.V(5).Infof("rsmiDevHcuUtilGet dvInd:%v duration:%v percent:%v", dvInd, duration, percent)
@@ -1183,7 +1188,7 @@ func rsmiDevCuUtilGet(dvInd int, duration int) (percent float32, err error) {
 	ret := C.rsmi_dev_cu_util_get(C.uint32_t(dvInd), C.uint32_t(duration), &cpercent)
 	glog.V(5).Infof("rsmi_dev_cu_util_get ret:%v, retStr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return percent, fmt.Errorf("Error rsmi_dev_cu_util_get:%s", err)
+		return percent, wrapAPIError("rsmi_dev_cu_util_get", err, "Error rsmi_dev_cu_util_get:%s", err)
 	}
 	percent = float32(cpercent)
 	glog.V(5).Infof("rsmiDevCuUtilGet dvInd:%v duration:%v percent:%v", dvInd, duration, percent)
@@ -1212,7 +1217,7 @@ func rsmiDevWaveUtilGet(dvInd int, duration int) (percent float32, err error) {
 	ret := C.rsmi_dev_wave_util_get(C.uint32_t(dvInd), C.uint32_t(duration), &cpercent)
 	glog.V(5).Infof("rsmi_dev_wave_util_get ret:%v, retStr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return percent, fmt.Errorf("Error rsmi_dev_wave_util_get:%s", err)
+		return percent, wrapAPIError("rsmi_dev_wave_util_get", err, "Error rsmi_dev_wave_util_get:%s", err)
 	}
 	percent = float32(cpercent)
 	glog.V(5).Infof("rsmiDevWaveUtilGet dvInd:%v duration:%v percent:%v", dvInd, duration, percent)
@@ -1241,7 +1246,7 @@ func rsmiDevSeUtilGet(dvInd int) (seUsage SEUsageInfo, err error) {
 	ret := C.rsmi_dev_se_util_get(C.uint32_t(dvInd), &cinfo)
 	glog.V(5).Infof("rsmi_dev_se_util_get ret:%v, retStr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return seUsage, fmt.Errorf("Error rsmi_dev_se_util_get:%s", err)
+		return seUsage, wrapAPIError("rsmi_dev_se_util_get", err, "Error rsmi_dev_se_util_get:%s", err)
 	}
 	for i := 0; i < MAX_SE_CNT; i++ {
 		seUsage.Percent[i] = float32(cinfo.percent[i])
@@ -1254,7 +1259,7 @@ func rsmiDevSeUtilGet(dvInd int) (seUsage SEUsageInfo, err error) {
 func rsmiDevPowerCapSet(dvInd int, sensorInd int, cap uint64) error {
 	ret := C.rsmi_dev_power_cap_set(C.uint32_t(dvInd), C.uint32_t(sensorInd), C.uint64_t(cap))
 	if err := errorString(ret); err != nil {
-		return fmt.Errorf("rsmi_dev_power_cap_set: %s", err)
+		return wrapAPIError("rsmi_dev_power_cap_set", err, "rsmi_dev_power_cap_set: %s", err)
 	}
 	return nil
 }
@@ -1264,7 +1269,7 @@ func rsmiDevPowerCapDefaultGet(dvInd int) (uint64, error) {
 	var cDefault C.uint64_t
 	ret := C.rsmi_dev_power_cap_default_get(C.uint32_t(dvInd), &cDefault)
 	if err := errorString(ret); err != nil {
-		return 0, fmt.Errorf("rsmi_dev_power_cap_default_get: %s", err)
+		return 0, wrapAPIError("rsmi_dev_power_cap_default_get", err, "rsmi_dev_power_cap_default_get: %s", err)
 	}
 	return uint64(cDefault), nil
 }
@@ -1273,7 +1278,7 @@ func rsmiDevPowerCapDefaultGet(dvInd int) (uint64, error) {
 func rsmiDevPerfLevelSetV1(dvInd int, devPerfLevel DevPerfLevel) error {
 	ret := C.rsmi_dev_perf_level_set_v1(C.uint32_t(dvInd), C.rsmi_dev_perf_level_t(devPerfLevel))
 	if err := errorString(ret); err != nil {
-		return fmt.Errorf("rsmi_dev_perf_level_set_v1: %s", err)
+		return wrapAPIError("rsmi_dev_perf_level_set_v1", err, "rsmi_dev_perf_level_set_v1: %s", err)
 	}
 	return nil
 }

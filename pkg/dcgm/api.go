@@ -93,10 +93,10 @@ func Init() (err error) {
 							maxRetries, devCount, numDevices, deviceCount,
 						)
 						if numErr != nil {
-							glog.Warningf("NumMonitorDevices 错误: %v", numErr)
+							logAPIWarning(numErr, "NumMonitorDevices 错误: %v", numErr)
 						}
 						if countErr != nil {
-							glog.Warningf("DeviceCount 错误: %v", countErr)
+							logAPIWarning(countErr, "DeviceCount 错误: %v", countErr)
 						}
 						if listErr != nil {
 							glog.Warningf("listFilesInDevDri 错误: %v", listErr)
@@ -114,7 +114,7 @@ func Init() (err error) {
 			glog.V(5).Infof("初始化失败: %v. 10秒后重试...\n", initErr)
 
 			if initFailCount >= maxInitFails {
-				glog.Errorf("rsmiInit 连续 %d 次失败，终止初始化: %v", maxInitFails, initErr)
+				logAPIError(initErr, "rsmiInit 连续 %d 次失败，终止初始化: %v", maxInitFails, initErr)
 				// 返回初始化错误，同时包含 listErr（如果有）
 				if listErr != nil {
 					return fmt.Errorf("rsmiInit 连续失败: %v; 同时出现: %v", initErr, listErr)
@@ -549,7 +549,7 @@ func CollectDeviceMetrics() (monitorInfos []MonitorInfo, err error) {
 				defer wgDevice.Done()
 				bdfid, err := rsmiDevPciIdGet(deviceIndex)
 				if err != nil {
-					glog.Errorf("Failed to get PCI ID for device %d: %v", deviceIndex, err)
+					logAPIError(err, "Failed to get PCI ID for device %d: %v", deviceIndex, err)
 					return
 				}
 				domain := (bdfid >> 32) & 0xffffffff
@@ -703,7 +703,7 @@ func CollectDeviceMetrics() (monitorInfos []MonitorInfo, err error) {
 				defer wgDevice.Done()
 				perf, err := PerfLevel(deviceIndex)
 				if err != nil {
-					glog.Errorf("Failed to get performance level for device %d: %v", deviceIndex, err)
+					logAPIError(err, "Failed to get performance level for device %d: %v", deviceIndex, err)
 					return
 				}
 				muDevice.Lock()
@@ -1044,7 +1044,7 @@ func AllDeviceInfos() ([]PhysicalDeviceInfo, error) {
 			}
 		}
 		if err != nil {
-			glog.Errorf("Error getting virtual device info for virtual device %d: %s", j, err)
+			logAPIError(err, "Error getting virtual device info for virtual device %d: %s", j, err)
 		}
 	}
 
@@ -1378,7 +1378,7 @@ func DeviceStatus() (deviceStatusInfos []DeviceStatusInfo, err error) {
 				log.Printf("Invalid clock index: %d (max %d)", currentIndex, frequencyLength-1)
 			}
 		} else {
-			log.Printf("Failed to get clock: %v", err)
+			logAPIMessage(err, "Failed to get clock: %v", err)
 		}
 
 		//物理设备使用百分比
@@ -1547,7 +1547,7 @@ func EccBlocksInfo(dvInd int) (blocksInfos []BlocksInfo, err error) {
 	for _, block := range blocks {
 		state, err := EccStatus(dvInd, block)
 		if err != nil {
-			glog.Errorf("EccStatus 调用错误: block: %v, 错误: %v\n", block, err)
+			logAPIError(err, "EccStatus 调用错误: block: %v, 错误: %v\n", block, err)
 			continue
 		}
 		//glog.V(5).Infof("EccStatus - block: %v, state: %v\n", block, state)
@@ -1556,7 +1556,7 @@ func EccBlocksInfo(dvInd int) (blocksInfos []BlocksInfo, err error) {
 		if state == "ENABLED" {
 			errorCount, err := EccCount(dvInd, block)
 			if err != nil {
-				glog.Errorf("EccCount 调用错误: block: %v, 错误: %v\n", block, err)
+				logAPIError(err, "EccCount 调用错误: block: %v, 错误: %v\n", block, err)
 				continue
 			}
 			//glog.V(5).Infof("EccCount - block: %v, CorrectableErr: %v, UncorrectableErr: %v\n", block, errorCount.CorrectableErr, errorCount.UncorrectableErr)
@@ -1688,21 +1688,21 @@ func ResetClocks(dvIdList []int) (failedMessage []FailedMessage) {
 		// Reset OverDrive
 		err := rsmiDevOverdriveLevelSet(device, 0)
 		if err != nil {
-			errorMap[device] = append(errorMap[device], "Unable to reset OverDrive")
-			glog.Errorf("Unable to reset OverDrive, device: %v, error: %v", device, err)
+			errorMap[device] = append(errorMap[device], apiFailureMessage(err, "Unable to reset OverDrive"))
+			logAPIError(err, "Unable to reset OverDrive, device: %v, error: %v", device, err)
 		}
 		// Reset PerfLevel
 		err = rsmiDevPerfLevelSet(device, RSMI_DEV_PERF_LEVEL_AUTO)
 		if err != nil {
-			errorMap[device] = append(errorMap[device], "Unable to reset clocks")
-			glog.Errorf("Unable to reset clocks, device: %v, error: %v", device, err)
+			errorMap[device] = append(errorMap[device], apiFailureMessage(err, "Unable to reset clocks"))
+			logAPIError(err, "Unable to reset clocks, device: %v, error: %v", device, err)
 		}
 
 		// Set performance level to auto
 		err = rsmiDevPerfLevelSet(device, RSMI_DEV_PERF_LEVEL_AUTO)
 		if err != nil {
-			errorMap[device] = append(errorMap[device], "Unable to set performance level to auto")
-			glog.Errorf("Unable to set performance level to auto, device: %v, error: %v", device, err)
+			errorMap[device] = append(errorMap[device], apiFailureMessage(err, "Unable to set performance level to auto"))
+			logAPIError(err, "Unable to set performance level to auto, device: %v, error: %v", device, err)
 		}
 	}
 	for id, msg := range errorMap {
@@ -1725,7 +1725,7 @@ func ResetFans(dvIdList []int) (err error) {
 		err := rsmiDevFanReset(id, 0)
 		glog.V(5).Infof("Resetting fan :%v", id)
 		if err != nil {
-			glog.Errorf("Unable reset Fan dvId:%v ,err:%v", id, err)
+			logAPIError(err, "Unable reset Fan dvId:%v ,err:%v", id, err)
 		}
 	}
 	return
@@ -1742,14 +1742,14 @@ func ResetProfile(dvIdList []int) (failedMessage []FailedMessage) {
 	for _, id := range dvIdList {
 		err := rsmiDevPowerProfileSet(id, 0, RSMI_PWR_PROF_PRST_BOOTUP_DEFAULT)
 		if err != nil {
-			errorMap[id] = append(errorMap[id], "Unable to reset OverDrive")
-			glog.Errorf("Unable to reset OverDrive, device: %v, error: %v", id, err)
+			errorMap[id] = append(errorMap[id], apiFailureMessage(err, "Unable to reset OverDrive"))
+			logAPIError(err, "Unable to reset OverDrive, device: %v, error: %v", id, err)
 		}
 		// Reset PerfLevel
 		err = rsmiDevPerfLevelSet(id, RSMI_DEV_PERF_LEVEL_AUTO)
 		if err != nil {
-			errorMap[id] = append(errorMap[id], "Unable to reset PerfLevel")
-			glog.Errorf("Unable to reset PerfLevel, device: %v, error: %v", id, err)
+			errorMap[id] = append(errorMap[id], apiFailureMessage(err, "Unable to reset PerfLevel"))
+			logAPIError(err, "Unable to reset PerfLevel, device: %v, error: %v", id, err)
 		}
 	}
 	for id, msg := range errorMap {
@@ -1769,8 +1769,8 @@ func ResetHSLErr(dvIdList []int) (failedMessage []FailedMessage) {
 	for _, id := range dvIdList {
 		err := rsmiDevHSLErrorReset(id)
 		if err != nil {
-			errorMap[id] = append(errorMap[id], "Unable to reset HSL error")
-			glog.Errorf("Unable to reset HSL error, device: %v, error: %v", id, err)
+			errorMap[id] = append(errorMap[id], apiFailureMessage(err, "Unable to reset HSL error"))
+			logAPIError(err, "Unable to reset HSL error, device: %v, error: %v", id, err)
 		}
 	}
 	for id, msg := range errorMap {
@@ -1813,8 +1813,8 @@ func ResetPerfDeterminism(dvIdList []int) (failedMessage []FailedMessage) {
 		// Set performance level to auto
 		err := rsmiDevPerfLevelSet(device, RSMI_DEV_PERF_LEVEL_AUTO)
 		if err != nil {
-			errorMap[device] = append(errorMap[device], "Unable to diable performance determinism")
-			glog.Errorf("Unable to diable performance determinism, device: %v, error: %v", device, err)
+			errorMap[device] = append(errorMap[device], apiFailureMessage(err, "Unable to diable performance determinism"))
+			logAPIError(err, "Unable to diable performance determinism, device: %v, error: %v", device, err)
 		}
 	}
 	for id, msg := range errorMap {
@@ -1844,9 +1844,9 @@ func SetClockRange(dvIdList []int, clkType string, minvalue string, maxvalue str
 		if err == nil {
 			glog.Errorf("device:%v Successfully set %v from %v(MHz) to %v(MHz)", clkType, minVal, maxVal)
 		} else {
-			glog.Errorf("device:%v Unable to set %v from %v(MHz) to %v(MHz)", device, clkType, minVal, maxVal)
+			logAPIError(err, "device:%v Unable to set %v from %v(MHz) to %v(MHz). Details: %v", device, clkType, minVal, maxVal, err)
 			errorMap[device] = append(errorMap[device], err.Error())
-			glog.Errorf("Unable to diable performance determinism, device: %v, error: %v", device, err)
+			logAPIError(err, "Unable to diable performance determinism, device: %v, error: %v", device, err)
 
 		}
 	}
@@ -1905,8 +1905,8 @@ func SetPowerPlayTableLevel(dvIdList []int, clkType string, point string, clk st
 				glog.V(5).Infof("device:%v Successfully set voltage point %v to %v(MHz) %v(mV)", device, point, clk, volt)
 			} else {
 				errorMsg := fmt.Sprintf("Unable to set voltage point %v to %v(MHz) %v(mV)", point, clk, volt)
-				glog.Errorf("device:%v %s", device, errorMsg)
-				errorMap[device] = append(errorMap[device], errorMsg)
+				logAPIError(err, "device:%v %s. Details: %v", device, errorMsg, err)
+				errorMap[device] = append(errorMap[device], apiFailureMessage(err, errorMsg))
 			}
 		} else {
 			errorMsg := fmt.Sprintf("Unsupported range type %s", clkType)
@@ -1965,7 +1965,7 @@ func SetClockOverDrive(dvIdList []int, clktype string, value string, autoRespond
 			if err == nil {
 				glog.V(5).Infof("device:%v Performance level set to manual", device)
 			} else {
-				glog.Errorf("device:%v Unable to set performance level to manual")
+				logAPIError(err, "device:%v Unable to set performance level to manual. Details: %v", device, err)
 				failedMessage = append(failedMessage, FailedMessage{ID: device, ErrorMsg: err.Error()})
 				continue
 			}
@@ -1999,7 +1999,7 @@ func SetClockOverDrive(dvIdList []int, clktype string, value string, autoRespond
 			if err == nil {
 				glog.V(5).Infof("device:%v Successfully set %s OverDrive to %d%%", device, clktype, intValue)
 			} else {
-				glog.Errorf("device:%v Unable to set %s OverDrive to %d%%", device, clktype, intValue)
+				logAPIError(err, "device:%v Unable to set %s OverDrive to %d%%. Details: %v", device, clktype, intValue, err)
 				failedMessage = append(failedMessage, FailedMessage{ID: device, ErrorMsg: err.Error()})
 			}
 		} else {
@@ -2037,7 +2037,7 @@ func SetPerfDeterminism(dvIdList []int, clkvalue string) (failedMessage []Failed
 		err := rsmiPerfDeterminismModeSet(device, intValue)
 		if err != nil {
 			errorMap[device] = append(errorMap[device], err.Error())
-			glog.Errorf("Unable to set performance determinism and clock frequency to %v for device %v", clkvalue, device)
+			logAPIError(err, "Unable to set performance determinism and clock frequency to %v for device %v. Details: %v", clkvalue, device, err)
 		}
 	}
 	for id, msg := range errorMap {
@@ -2079,7 +2079,7 @@ func SetFanSpeed(dvIdList []int, fan string) {
 		glog.V(5).Infof("Setting fan speed fanLevel value to %v", fanLevel)
 		err = rsmiDevFanSpeedSet(device, 0, fanLevel)
 		if err != nil {
-			log.Printf("Failed to set fan speed for device %d", device)
+			logAPIMessage(err, "Failed to set fan speed for device %d", device)
 		}
 	}
 }
@@ -2117,10 +2117,10 @@ func SetPerformanceLevel(dvIdList []int, level string) (failedMessages []FailedM
 		} else {
 			err := rsmiDevPerfLevelSet(device, devPerfLevel)
 			if err != nil {
-				glog.Errorf("device:%v Failed to set performance level to %v", device, level)
+				logAPIError(err, "device:%v Failed to set performance level to %v. Details: %v", device, level, err)
 				failedMessages = append(failedMessages, FailedMessage{
 					ID:       device,
-					ErrorMsg: fmt.Sprintf("Failed to set performance level to %v", level),
+					ErrorMsg: apiFailureMessage(err, fmt.Sprintf("Failed to set performance level to %v", level)),
 				})
 			}
 		}
@@ -2176,8 +2176,8 @@ func SetProfile(dvIdList []int, profile string) (failedMessages []FailedMessage)
 						}
 					}
 				} else {
-					glog.Errorf("device:%v Failed to set profile to: %v", device, err.Error())
-					failedMessages = append(failedMessages, FailedMessage{ID: device, ErrorMsg: fmt.Sprintf("Failed to set profile to: %s", profile)})
+					logAPIError(err, "device:%v Failed to set profile to: %v", device, err.Error())
+					failedMessages = append(failedMessages, FailedMessage{ID: device, ErrorMsg: apiFailureMessage(err, fmt.Sprintf("Failed to set profile to: %s", profile))})
 				}
 			}
 		}
@@ -2317,7 +2317,7 @@ func ShowClocks(dvIdList []int) {
 					}
 				}
 			} else {
-				glog.Errorf("device:%v clkType:%v frequency is unsupported", device, clkType)
+				logAPIError(err, "device:%v clkType:%v frequency query failed: %v", device, clkType, err)
 
 			}
 		}
@@ -2368,7 +2368,7 @@ func ShowCurrentFans(dvIdList []int, printJSON bool) {
 	for _, device := range dvIdList {
 		fanLevel, fanSpeed, err := FanSpeedInfo(device)
 		if err != nil {
-			glog.Errorf("Unable to detect fan speed for GPU %v: %v", device, err)
+			logAPIError(err, "Unable to detect fan speed for GPU %v: %v", device, err)
 			continue
 		}
 
@@ -2392,7 +2392,7 @@ func ShowCurrentFans(dvIdList []int, printJSON bool) {
 		if err == nil {
 			glog.V(5).Infof("Device %v: Fan RPM: %v", device, rpmSpeed)
 		} else {
-			glog.Errorf("Device %v: Error getting fan RPM: %v", device, err)
+			logAPIError(err, "Device %v: Error getting fan RPM: %v", device, err)
 		}
 	}
 	glog.V(5).Infof("--------------------------------------")
@@ -2412,7 +2412,7 @@ func ShowCurrentTemps(dvIdList []int) (temperatureInfos []TemperatureInfo, err e
 		for _, sensor := range tempTypeList {
 			temp, err := Temperature(device)
 			if err != nil {
-				glog.Errorf("Error getting temperature for device %d sensor %d: %v", device, sensor.Type, err)
+				logAPIError(err, "Error getting temperature for device %d sensor %d: %v", device, sensor.Type, err)
 			} else {
 				glog.V(5).Infof("Device %d Temperature (Sensor %s): %.2f°C", device, sensor.Name, temp)
 				sensorTemps[sensor.Name] = temp
@@ -2454,7 +2454,7 @@ func ShowFwInfo(dvIdList []int, fwType []string) (fwInfos []FirmwareInfo, err er
 			fwNameUpper := strings.ToUpper(fwName)
 			fwVersion, err := rsmiDevFirmwareVersionGet(device, RSMIFwBlock(indexOf(fwBlockNames, fwNameUpper)))
 			if err != nil {
-				glog.Errorf("Error getting firmware version for device %v firmware block %v: %v", device, fwNameUpper, err)
+				logAPIError(err, "Error getting firmware version for device %v firmware block %v: %v", device, fwNameUpper, err)
 				continue
 			}
 
@@ -2605,7 +2605,7 @@ func ShowEnergy(dvIdList []int) {
 	for _, device := range dvIdList {
 		power, counterResolution, _, err := rsmiDevEnergyCountGet(device)
 		if err != nil {
-			glog.Errorf("Error getting energy count for device %d: %v\n", device, err)
+			logAPIError(err, "Error getting energy count for device %d: %v\n", device, err)
 			continue
 		}
 		fmt.Printf("Device %d Energy counter: %d\n", device, power)
@@ -2643,7 +2643,7 @@ func ShowMemInfo(dvIdList []int, memTypes []string) {
 		for _, mem := range returnTypes {
 			memInfoUsed, memInfoTotal, err := MemInfo(device, mem)
 			if err != nil {
-				log.Printf("Error getting memory info for device %d: %v", device, err)
+				logAPIMessage(err, "Error getting memory info for device %d: %v", device, err)
 				continue
 			}
 			fmt.Println("device ", device, fmt.Sprintf("%s Total Memory (B)", mem), memInfoTotal)
@@ -2675,7 +2675,7 @@ func ShowMemUse(dvIdList []int) {
 				fmt.Println("device: ", device, utilizationCounterName[utCounter.Type], utCounter.Value)
 			}
 		} else {
-			glog.Errorf("Device %d: Failed to get coarse grain util counters: %v", device, err)
+			logAPIError(err, "Device %d: Failed to get coarse grain util counters: %v", device, err)
 		}
 	}
 }
@@ -2695,7 +2695,7 @@ func ShowMemVendor(dvIdList []int) (deviceMemVendorInfos []DeviceMemVendorInfo, 
 			glog.V(5).Infof("device:%v  GPU memory vendor:%v", device, vendor)
 			deviceMemVendorInfos = append(deviceMemVendorInfos, DeviceMemVendorInfo{DeviceID: device, Vendor: vendor})
 		} else {
-			glog.Warning("GPU memory vendor missing or not supported")
+			logAPIWarning(err, "Device %d: Unable to get GPU memory vendor. Details: %v", device, err)
 			deviceMemVendorInfos = append(deviceMemVendorInfos, DeviceMemVendorInfo{DeviceID: device, Vendor: ""})
 		}
 	}
@@ -2720,7 +2720,7 @@ func ShowPcieBw(dvIdList []int) (pcieBandwidthInfos []PcieBandwidthInfo, err err
 			glog.V(5).Infof("device:%v Estimated maximum PCIe bandwidth over the last second (MB/s):%v", device, bwstr)
 			pcieBandwidthInfos = append(pcieBandwidthInfos, PcieBandwidthInfo{DvInd: device, Sent: sentMB, Received: receivedMB, Bw: bw})
 		} else {
-			glog.Warning("GPU PCIe bandwidth usage not supported")
+			logAPIWarning(err, "Device %d: Unable to get GPU PCIe bandwidth usage. Details: %v", device, err)
 			pcieBandwidthInfos = append(pcieBandwidthInfos, PcieBandwidthInfo{DvInd: device, Sent: 0, Received: 0, Bw: 0})
 		}
 	}
@@ -2775,7 +2775,7 @@ func ShowPcieReplayCount(dvIdList []int) (pcieReplayCountInfos []PcieReplayCount
 			glog.V(5).Infof("device:%v PCIe Replay Count:%v", device, count)
 			pcieReplayCountInfos = append(pcieReplayCountInfos, PcieReplayCountInfo{DeviceID: device, Count: count})
 		} else {
-			glog.Warning("GPU PCIe replay count not supported")
+			logAPIWarning(err, "Device %d: Unable to get GPU PCIe replay count. Details: %v", device, err)
 			pcieReplayCountInfos = append(pcieReplayCountInfos, PcieReplayCountInfo{DeviceID: device, Count: 0})
 		}
 	}
@@ -2823,13 +2823,13 @@ func ProcessHCUInfo() ([]Process, error) {
 		// 获取进程基本信息
 		procInfo, err := ProcessInfo(pid)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("failed to get process info for PID %d: %w", pid, err))
+			errs = append(errs, wrapAPIError(fmt.Sprintf("Process info for PID %d", pid), err, "failed to get process info for PID %d: %w", pid, err))
 			continue
 		}
 		// 获取 GPU 索引信息
 		dvIndices, err := ProcessHCU(pid)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("failed to get HCU info for PID %d: %w", pid, err))
+			errs = append(errs, wrapAPIError(fmt.Sprintf("HCU info for PID %d", pid), err, "failed to get HCU info for PID %d: %w", pid, err))
 			dvIndices = nil // 确保错误时 GPU 索引为空
 		}
 		processName := ProcessName(pid)
@@ -2847,6 +2847,9 @@ func ProcessHCUInfo() ([]Process, error) {
 	glog.V(5).Infof("GPU process:%v", (processes))
 	// 如果有错误，返回错误信息
 	if len(errs) > 0 {
+		if allUnsupported(errs) {
+			return processes, summarizeAPIErrors(errs, " | ", "Process queries", "")
+		}
 		return processes, fmt.Errorf("encountered errors during processing: %v", errs)
 	}
 	return processes, nil
@@ -2942,7 +2945,7 @@ func ShowPower(dvIdList []int) (devicePowerInfos []DevicePowerInfo, err error) {
 	for _, device := range dvIdList {
 		power, err := Power(device)
 		if err != nil {
-			glog.Errorf("device:%v Unable to get Average Graphics Package Power Consumption", device)
+			logAPIError(err, "device:%v Unable to get Average Graphics Package Power Consumption. Details: %v", device, err)
 			devicePowerInfos = append(devicePowerInfos, DevicePowerInfo{DeviceID: device, Power: -1})
 			continue
 		}
@@ -2977,7 +2980,7 @@ func ShowPowerPlayTable(dvIdList []int) (devicePowerPlayInfos []DevicePowerPlayI
 	for _, device := range dvIdList {
 		odv, err := rsmiDevOdVoltInfoGet(device)
 		if err != nil {
-			log.Printf("Error retrieving voltage info for device %d: %v\n", device, err)
+			logAPIMessage(err, "Error retrieving voltage info for device %d: %v\n", device, err)
 			continue
 		}
 
@@ -3088,7 +3091,7 @@ func ShowProfile(dvIdList []int) (deviceProfiles []DeviceProfile, err error) {
 	for _, device := range dvIdList {
 		status, err := rsmiDevPowerProfilePresetsGet(device, 0)
 		if err != nil {
-			log.Printf("Error getting power profile presets: %v", err)
+			logAPIMessage(err, "Error getting power profile presets: %v", err)
 			continue
 		}
 
@@ -3137,7 +3140,7 @@ func ShowRange(dvIdList []int, rangeType string) {
 	for _, device := range dvIdList {
 		odvf, err := rsmiDevOdVoltInfoGet(device)
 		if err != nil {
-			log.Printf("Error getting OD volt info: %v", err)
+			logAPIMessage(err, "Error getting OD volt info: %v", err)
 			fmt.Println(device, fmt.Sprintf("Unable to display %s range", rangeType))
 			continue
 		}
@@ -3151,7 +3154,7 @@ func ShowRange(dvIdList []int, rangeType string) {
 		case "voltage":
 			numRegions, regions, err := rsmiDevOdVoltCurveRegionsGet(device)
 			if err != nil {
-				log.Printf("Error getting OD volt curve regions: %v", err)
+				logAPIMessage(err, "Error getting OD volt curve regions: %v", err)
 				fmt.Println(device, fmt.Sprintf("Unable to display %s range", rangeType))
 				continue
 			}
@@ -3183,7 +3186,7 @@ func ShowRetiredPages(dvIdList []int, retiredType string) {
 	for _, device := range dvIdList {
 		_, records, err := rsmiDevMemoryReservedPagesGet(device)
 		if err != nil {
-			log.Printf("Unable to retrieve reserved page info for device %d: %v", device, err)
+			logAPIMessage(err, "Unable to retrieve reserved page info for device %d: %v", device, err)
 			continue
 		}
 
@@ -3388,7 +3391,7 @@ func ShowVoltageCurve(dvIdList []int) {
 	for _, device := range dvIdList {
 		odv, err := rsmiDevOdVoltInfoGet(device)
 		if err != nil {
-			log.Printf("GPU %d: Voltage Curve is not supported: %v\n", device, err)
+			logAPIMessage(err, "GPU %d: Voltage Curve query failed: %v\n", device, err)
 			continue
 		}
 
@@ -3413,7 +3416,7 @@ func ShowHSLErr(dvIdList []int, printJSON bool) {
 	for _, device := range dvIdList {
 		status, err := rsmiDevHSLErrorStatus(device)
 		if err != nil {
-			log.Printf("Error retrieving HSL status for device %d: %v\n", device, err)
+			logAPIMessage(err, "Error retrieving HSL status for device %d: %v\n", device, err)
 			continue
 		}
 
@@ -3462,7 +3465,7 @@ func ShowWeightTopology(dvIdList []int, printJSON bool) {
 			} else {
 				weight, err := rsmiTopoGetLinkWeight(srcDevice, destDevice)
 				if err != nil {
-					log.Printf("Cannot read Link Weight between device %d and %d: %v\n", srcDevice, destDevice, err)
+					logAPIMessage(err, "Cannot read Link Weight between device %d and %d: %v\n", srcDevice, destDevice, err)
 					continue
 				}
 				gpuLinksWeight[srcDevice][destDevice] = weight
@@ -3519,7 +3522,7 @@ func ShowHopsTopology(dvIdList []int, printJSON bool) {
 			} else {
 				hops, _, err := rsmiTopoGetLinkType(srcDevice, destDevice)
 				if err != nil {
-					log.Printf("Cannot read Link Hops between device %d and %d: %v\n", srcDevice, destDevice, err)
+					logAPIMessage(err, "Cannot read Link Hops between device %d and %d: %v\n", srcDevice, destDevice, err)
 					continue
 				}
 				gpuLinksHops[srcDevice][destDevice] = hops
@@ -3575,7 +3578,7 @@ func ShowTypeTopology(dvIdList []int, printJSON bool) {
 			} else {
 				_, linkType, err := rsmiTopoGetLinkType(srcDevice, destDevice)
 				if err != nil {
-					log.Printf("Cannot read Link Type between device %d and %d: %v\n", srcDevice, destDevice, err)
+					logAPIMessage(err, "Cannot read Link Type between device %d and %d: %v\n", srcDevice, destDevice, err)
 					continue
 				}
 				switch linkType {
@@ -3804,7 +3807,7 @@ func collectXhclRemoteBdfids(dvInd int, states []XhclLinkState, queryRemoteBdf f
 
 		bdfid, err := queryRemoteBdf(dvInd, s.LinkID)
 		if err != nil {
-			glog.Warningf(
+			logAPIWarning(err,
 				"HCU %d link %d get remote bdfid failed: %v",
 				dvInd, s.LinkID, err,
 			)
@@ -4482,7 +4485,11 @@ func PrintEventList(dvInd int, delay int, eventList []string) {
 // @Failure 500 {object} error "服务器内部错误"
 // @Router /GetDeviceInfo [get]
 func GetDeviceInfo(dvInd int) (deviceInfo DMIDeviceInfo, err error) {
-	return dmiGetDeviceInfo(dvInd)
+	deviceInfo, err = dmiGetDeviceInfo(dvInd)
+	if err == nil {
+		deviceInfo.Name = NormalizeDevTypeName(deviceInfo.Name)
+	}
+	return
 }
 
 // RunDiag 运行设备诊断
@@ -4753,31 +4760,32 @@ func XHCLBandwidth(dvInd int, linkId int, direction int, delay int) (info XhclBa
 func GetHyLinkStatus() ([]DeviceLinkSum, error) {
 	deviceCount, err := rsmiNumMonitorDevices()
 	if err != nil {
-		return nil, fmt.Errorf("failed to get monitor device count: %w", err)
+		return nil, wrapAPIError("Monitor device count query", err, "failed to get monitor device count: %w", err)
 	}
 	if deviceCount <= 0 {
 		return nil, fmt.Errorf("no monitor devices found (count=%d)", deviceCount)
 	}
 
 	deviceList := make([]DeviceLinkSum, 0, deviceCount)
-	var allDeviceErrors []string
+	var allDeviceErrors []error
 
 	for i := 0; i < deviceCount; i++ {
 		item, err := HyLinkStatusByHcuId(i)
 		if err != nil {
-			if item.Err != "" {
-				allDeviceErrors = append(allDeviceErrors, item.Err)
-			} else {
-				allDeviceErrors = append(allDeviceErrors, fmt.Sprintf("device %d: %v", i, err))
+			switch {
+			case item.Err == "":
+				err = fmt.Errorf("device %d: %w", i, err)
+			case asUnsupported(err) != nil:
+				err = &unsupportedError{message: item.Err, cause: err}
+			default:
+				err = fmt.Errorf("%s", item.Err)
 			}
+			allDeviceErrors = append(allDeviceErrors, err)
 		}
 		deviceList = append(deviceList, item)
 	}
 
-	if len(allDeviceErrors) > 0 {
-		return deviceList, fmt.Errorf("some devices failed: %s", strings.Join(allDeviceErrors, " | "))
-	}
-	return deviceList, nil
+	return deviceList, summarizeAPIErrors(allDeviceErrors, " | ", "XHCL bandwidth queries", "some devices failed: ")
 }
 
 // HyLinkStatusByHcuId 查询指定设备（索引 dvInd）上每个 link 的 recv/send 明细及汇总。
@@ -4787,7 +4795,7 @@ func HyLinkStatusByHcuId(dvInd int) (DeviceLinkSum, error) {
 
 	deviceCount, err := rsmiNumMonitorDevices()
 	if err != nil {
-		return result, fmt.Errorf("failed to get monitor device count: %w", err)
+		return result, wrapAPIError("Monitor device count query", err, "failed to get monitor device count: %w", err)
 	}
 	if deviceCount <= 0 {
 		return result, fmt.Errorf("no monitor devices found (count=%d)", deviceCount)
@@ -4810,20 +4818,29 @@ func HyLinkStatusByHcuId(dvInd int) (DeviceLinkSum, error) {
 		return math.Round(value*100) / 100
 	}
 
-	var perDeviceErrors []string
+	var perDeviceErrors []error
+	var directionDetails []string
 	var recvInfo *XhclBandwidthInfo
 	var sendInfo *XhclBandwidthInfo
 
 	if info, queryErr := xhclBandwidth(dvInd, linkAllID, 0, delay); queryErr != nil {
-		perDeviceErrors = append(perDeviceErrors, fmt.Sprintf("direction=0: %v", queryErr))
-		glog.V(4).Infof("device %d direction=0 xhclBandwidth failed: %v", dvInd, queryErr)
+		err := fmt.Errorf("direction=0: %w", queryErr)
+		perDeviceErrors = append(perDeviceErrors, err)
+		directionDetails = append(directionDetails, err.Error())
+		if !logUnsupportedAPI(err) {
+			glog.V(4).Infof("device %d direction=0 xhclBandwidth failed: %v", dvInd, queryErr)
+		}
 	} else {
 		recvInfo = &info
 	}
 
 	if info, queryErr := xhclBandwidth(dvInd, linkAllID, 1, delay); queryErr != nil {
-		perDeviceErrors = append(perDeviceErrors, fmt.Sprintf("direction=1: %v", queryErr))
-		glog.V(4).Infof("device %d direction=1 xhclBandwidth failed: %v", dvInd, queryErr)
+		err := fmt.Errorf("direction=1: %w", queryErr)
+		perDeviceErrors = append(perDeviceErrors, err)
+		directionDetails = append(directionDetails, err.Error())
+		if !logUnsupportedAPI(err) {
+			glog.V(4).Infof("device %d direction=1 xhclBandwidth failed: %v", dvInd, queryErr)
+		}
 	} else {
 		sendInfo = &info
 	}
@@ -4851,8 +4868,8 @@ func HyLinkStatusByHcuId(dvInd int) (DeviceLinkSum, error) {
 		return result, nil
 	}
 
-	result.Err = fmt.Sprintf("device %d: %s", dvInd, strings.Join(perDeviceErrors, "; "))
-	return result, fmt.Errorf("some queries failed: %s", strings.Join(perDeviceErrors, " | "))
+	result.Err = fmt.Sprintf("device %d: %s", dvInd, strings.Join(directionDetails, "; "))
+	return result, summarizeAPIErrors(perDeviceErrors, " | ", "XHCL bandwidth queries", "some queries failed: ")
 }
 
 // GetHyUMCStatus 查询所有监控设备的 UMC 带宽
@@ -4863,14 +4880,14 @@ func GetHyUMCStatus() ([]DeviceUmcSum, error) {
 	// 获取并校验设备数量
 	deviceCount, err := rsmiNumMonitorDevices()
 	if err != nil {
-		return nil, fmt.Errorf("failed to get monitor device count: %w", err)
+		return nil, wrapAPIError("Monitor device count query", err, "failed to get monitor device count: %w", err)
 	}
 	if deviceCount <= 0 {
 		return nil, fmt.Errorf("no monitor devices found (count=%d)", deviceCount)
 	}
 
 	results := make([]DeviceUmcSum, 0, deviceCount)
-	var deviceErrors []string
+	var deviceErrors []error
 	roundToTwoDecimal := func(v float64) float64 { return math.Round(v*100) / 100 }
 
 	// 遍历每个设备（按索引 0..deviceCount-1）
@@ -4883,12 +4900,15 @@ func GetHyUMCStatus() ([]DeviceUmcSum, error) {
 			Err:       "",
 		}
 
-		var perDeviceErrors []string
-
 		// 获取该设备全部 channel 的 UMC 带宽信息
 		info, e := umcBandwidth(dvInd, chanAllID, delay)
 		if e != nil {
-			perDeviceErrors = append(perDeviceErrors, fmt.Sprintf("umcBandwidth error: %v", e))
+			deviceErr := fmt.Errorf("device %d: %w", dvInd, e)
+			if asUnsupported(e) == nil {
+				deviceErr = fmt.Errorf("device %d: umcBandwidth error: %w", dvInd, e)
+			}
+			item.Err = deviceErr.Error()
+			deviceErrors = append(deviceErrors, deviceErr)
 		} else {
 			var readSum, writeSum, readWriteSum float64
 			for i := 0; i < MAX_UMC_CHAN_NUM; i++ {
@@ -4901,19 +4921,10 @@ func GetHyUMCStatus() ([]DeviceUmcSum, error) {
 			item.ReadWrite = roundToTwoDecimal(readWriteSum)
 		}
 
-		if len(perDeviceErrors) > 0 {
-			msg := fmt.Sprintf("device %d: %s", dvInd, strings.Join(perDeviceErrors, "; "))
-			item.Err = msg
-			deviceErrors = append(deviceErrors, msg)
-		}
-
 		results = append(results, item)
 	}
 
-	if len(deviceErrors) > 0 {
-		return results, fmt.Errorf("some devices failed: %s", strings.Join(deviceErrors, " | "))
-	}
-	return results, nil
+	return results, summarizeAPIErrors(deviceErrors, " | ", "UMC bandwidth queries", "some devices failed: ")
 }
 
 func CompatibleTest(cardModel, driverVersion, dtkVersion string) error {

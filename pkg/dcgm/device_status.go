@@ -31,7 +31,7 @@ func rsmiDevTempMetricGet(dvInd int, sensorType int, metric RSMITemperatureMetri
 	ret := C.rsmi_dev_temp_metric_get(C.uint32_t(dvInd), C.uint32_t(sensorType), C.rsmi_temperature_metric_t(metric), &temperature)
 	//glog.V(5).Infof("rsmi_dev_temp_metric_get ret:%v, retStr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return 0, fmt.Errorf("rsmiDevTempMetricGet:%s", err)
+		return 0, wrapAPIError("rsmiDevTempMetricGet", err, "rsmiDevTempMetricGet:%s", err)
 	}
 	temp = int64(temperature)
 	return
@@ -49,7 +49,7 @@ func rsmiDevFanSpeedSet(dvInd, sensorInd int, speed int64) (err error) {
 	ret := C.rsmi_dev_fan_speed_set(C.uint32_t(dvInd), C.uint32_t(sensorInd), C.uint64_t(speed))
 	glog.V(5).Infof("rsmi_dev_fan_speed_set_ret:%v, retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmi_dev_fan_speed_set: %s", err)
+		return wrapAPIError("rsmi_dev_fan_speed_set", err, "Error rsmi_dev_fan_speed_set: %s", err)
 	}
 	return nil
 }
@@ -60,7 +60,7 @@ func rsmiDevBusyPercentGet(dvInd int) (busyPercent int, err error) {
 	ret := C.rsmi_dev_busy_percent_get(C.uint32_t(dvInd), &cbusyPercent)
 	//glog.V(5).Infof("rsmi_dev_busy_percent_get ret:%v ,retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return 0, fmt.Errorf("Error rsmi_dev_busy_percent_get:%s", err)
+		return 0, wrapAPIError("rsmi_dev_busy_percent_get", err, "Error rsmi_dev_busy_percent_get:%s", err)
 	}
 	busyPercent = int(cbusyPercent)
 	return busyPercent, nil
@@ -90,7 +90,7 @@ func rsmiUtilizationCountGet(dvInd int, utilizationCounters []UtilizationCounter
 	)
 	glog.V(5).Infof("rsmi_utilization_count_get ret:%v ,retstr:%v ", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return 0, fmt.Errorf("Error rsmi_utilization_count_get:%s", err)
+		return 0, wrapAPIError("rsmi_utilization_count_get", err, "Error rsmi_utilization_count_get:%s", err)
 	}
 	// 更新 Go 结构体数组中的值
 	for i := range utilizationCounters {
@@ -106,7 +106,7 @@ func rsmiDevPerfLevelGet(dvInd int) (perf DevPerfLevel, err error) {
 	var cPerfLevel C.rsmi_dev_perf_level_t
 	ret := C.rsmi_dev_perf_level_get(C.uint32_t(dvInd), &cPerfLevel)
 	if err = errorString(ret); err != nil {
-		return DevPerfLevel(cPerfLevel), fmt.Errorf("Error rsmi_dev_perf_level_get:%s", err)
+		return DevPerfLevel(cPerfLevel), wrapAPIError("rsmi_dev_perf_level_get", err, "Error rsmi_dev_perf_level_get:%s", err)
 	}
 	perf = DevPerfLevel(cPerfLevel)
 	glog.V(5).Infof("dev_perf_level:%v", perf)
@@ -118,7 +118,7 @@ func rsmiPerfDeterminismModeSet(dvInd int, clkValue int64) (err error) {
 	ret := C.rsmi_perf_determinism_mode_set(C.uint32_t(dvInd), C.uint64_t(clkValue))
 	glog.V(5).Infof("dev_perf_determinism_mode ret:%v, retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmi_perf_determinism_mode_set:%s", err)
+		return wrapAPIError("rsmi_perf_determinism_mode_set", err, "Error rsmi_perf_determinism_mode_set:%s", err)
 	}
 	return
 }
@@ -129,7 +129,7 @@ func rsmiDevOverdriveLevelGet(dvInd int) (od int, err error) {
 	ret := C.rsmi_dev_overdrive_level_get(C.uint32_t(dvInd), &cod)
 	glog.V(5).Infof("rsmi_dev_overdrive_level_get:ret:%v, retStr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return int(cod), fmt.Errorf("Error rsmi_dev_overdrive_level_get:%s", err)
+		return int(cod), wrapAPIError("rsmi_dev_overdrive_level_get", err, "Error rsmi_dev_overdrive_level_get:%s", err)
 	}
 	od = int(cod)
 	glog.V(5).Infof("rsmiDevOverdriveLevelGet od:%v", od)
@@ -145,10 +145,11 @@ func rsmiDevGpuClkFreqGet(dvInd int, clkType RSMIClkType) (freq Frequencies, err
 		C.rsmi_clk_type_t(clkType),
 		&cfreq,
 	)
-	glog.V(5).Infof("rsmi_dev_gpu_clk_freq_get:ret:%v, retStr:%v", ret, errorString(ret))
+	err = errorString(ret)
+	glog.V(5).Infof("rsmi_dev_gpu_clk_freq_get:ret:%v, retStr:%v", ret, err)
 	glog.V(5).Infof("cfreq: %v ", cfreq)
-	if err = errorString(ret); err != nil {
-		return freq, fmt.Errorf("clock type not supported: %s", errorString(ret))
+	if err != nil {
+		return freq, wrapAPIError("Clock frequency query", err, "failed to query clock frequency: %s", err)
 	}
 	// 类型转换
 	freq = Frequencies{
@@ -180,7 +181,7 @@ func rsmiDevOdVoltInfoGet(dvInd int) (odv OdVoltFreqData, err error) {
 	ret := C.rsmi_dev_od_volt_info_get(C.uint32_t(dvInd), &codv)
 	glog.V(5).Infof("rsmi_dev_od_volt_info_get ret:%v, retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return odv, fmt.Errorf("Error rsmi_dev_od_volt_info_get:%s", err)
+		return odv, wrapAPIError("rsmi_dev_od_volt_info_get", err, "Error rsmi_dev_od_volt_info_get:%s", err)
 	}
 	odv = OdVoltFreqData{
 		CurrMclkRange: RSMIRange{
@@ -216,7 +217,7 @@ func rsmiDevGpuMetricsInfoGet(dvInd int) (gpuMetrics RSMIGPUMetrics, err error) 
 	var cgpuMetrics C.rsmi_gpu_metrics_t
 	ret := C.rsmi_dev_gpu_metrics_info_get(C.uint32_t(dvInd), &cgpuMetrics)
 	if err = errorString(ret); err != nil {
-		return gpuMetrics, fmt.Errorf("Error rsmi_dev_gpu_metrics_info_get:%s", err)
+		return gpuMetrics, wrapAPIError("rsmi_dev_gpu_metrics_info_get", err, "Error rsmi_dev_gpu_metrics_info_get:%s", err)
 	}
 	gpuMetrics = RSMIGPUMetrics{
 		CommonHeader: MetricsTableHeader{
@@ -336,7 +337,7 @@ func rsmiDevEccStatusGet(dvInd int, block RSMIGpuBlock) (state RSMIRasErrState, 
 	ret := C.rsmi_dev_ecc_status_get(C.uint32_t(dvInd), C.rsmi_gpu_block_t(block), &sstate)
 	glog.V(5).Infof("rsmi_dev_ecc_status_get ret:%v", ret)
 	if err = errorString(ret); err != nil {
-		return state, fmt.Errorf("Error rsmi_dev_ecc_status_get:%s", err)
+		return state, wrapAPIError("rsmi_dev_ecc_status_get", err, "Error rsmi_dev_ecc_status_get:%s", err)
 	}
 	state = RSMIRasErrState(sstate)
 	glog.V(5).Infof("rsmiDevEccStatusGet:%v", sstate)
@@ -350,7 +351,7 @@ func rsmiDevEccCountGet(dvInd int, gpuBlock RSMIGpuBlock) (errorCount RSMIErrorC
 	ret := C.rsmi_dev_ecc_count_get(C.uint32_t(dvInd), C.rsmi_gpu_block_t(gpuBlock), &cerrorCount)
 	glog.V(5).Infof("rsmiDevEccCountGet:%v,ret retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return errorCount, fmt.Errorf("Error rsmi_dev_ecc_count_get:%s", err)
+		return errorCount, wrapAPIError("rsmi_dev_ecc_count_get", err, "Error rsmi_dev_ecc_count_get:%s", err)
 	}
 	errorCount = RSMIErrorCount{
 		CorrectableErr:   uint64(cerrorCount.correctable_err),
@@ -365,7 +366,7 @@ func rsmiDevEccEnabledGet(dvInd int) (enabledBlocks int64, err error) {
 	var cenabledBlocks C.uint64_t
 	ret := C.rsmi_dev_ecc_enabled_get(C.uint32_t(dvInd), &cenabledBlocks)
 	if err = errorString(ret); err != nil {
-		return enabledBlocks, fmt.Errorf("Error rsmi_dev_ecc_enabled_get:%s", err)
+		return enabledBlocks, wrapAPIError("rsmi_dev_ecc_enabled_get", err, "Error rsmi_dev_ecc_enabled_get:%s", err)
 	}
 	enabledBlocks = int64(cenabledBlocks)
 	glog.V(5).Infof("HCUBlockType:%v", enabledBlocks)
@@ -378,7 +379,7 @@ func rsmiDevMemOverdriveLevelGet(dvInd int) (od int, err error) {
 	var cod C.uint32_t
 	ret := C.rsmi_dev_mem_overdrive_level_get(C.uint32_t(dvInd), &cod)
 	if err = errorString(ret); err != nil {
-		return 0, fmt.Errorf("rsmi_dev_mem_overdrive_level_get: %s", err)
+		return 0, wrapAPIError("rsmi_dev_mem_overdrive_level_get", err, "rsmi_dev_mem_overdrive_level_get: %s", err)
 	}
 	od = int(cod)
 	return
@@ -390,7 +391,7 @@ func rsmiDevNodeIdGet(dvInd int) (nodeId uint32, err error) {
 	var cid C.uint32_t
 	ret := C.rsmi_dev_node_id_get(C.uint32_t(dvInd), &cid)
 	if err = errorString(ret); err != nil {
-		return 0, fmt.Errorf("rsmi_dev_node_id_get: %s", err)
+		return 0, wrapAPIError("rsmi_dev_node_id_get", err, "rsmi_dev_node_id_get: %s", err)
 	}
 	nodeId = uint32(cid)
 	return
@@ -402,7 +403,7 @@ func rsmiDevCuNumGet(dvInd int) (cuNum int, err error) {
 	var ccnt C.int
 	ret := C.rsmi_dev_cu_num_get(C.uint32_t(dvInd), &ccnt)
 	if err = errorString(ret); err != nil {
-		return 0, fmt.Errorf("rsmi_dev_cu_num_get: %s", err)
+		return 0, wrapAPIError("rsmi_dev_cu_num_get", err, "rsmi_dev_cu_num_get: %s", err)
 	}
 	cuNum = int(ccnt)
 	return
@@ -414,7 +415,7 @@ func rsmiIsP2PAccessible(srcDvInd, dstDvInd int) (accessible bool, err error) {
 	var cval C.bool
 	ret := C.rsmi_is_P2P_accessible(C.uint32_t(srcDvInd), C.uint32_t(dstDvInd), &cval)
 	if err = errorString(ret); err != nil {
-		return false, fmt.Errorf("rsmi_is_P2P_accessible: %s", err)
+		return false, wrapAPIError("rsmi_is_P2P_accessible", err, "rsmi_is_P2P_accessible: %s", err)
 	}
 	accessible = bool(cval)
 	return
@@ -426,7 +427,7 @@ func rsmiHyVersionGet() (ver HyVersionInfo, err error) {
 	var cv C.rsmi_hy_version_t
 	ret := C.rsmi_hy_version_get(&cv)
 	if err = errorString(ret); err != nil {
-		return ver, fmt.Errorf("rsmi_hy_version_get: %s", err)
+		return ver, wrapAPIError("rsmi_hy_version_get", err, "rsmi_hy_version_get: %s", err)
 	}
 	ver = HyVersionInfo{
 		Major: uint32(cv.hy_major),

@@ -15,8 +15,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/golang/glog"
 )
 
 // -------------------- 常量定义 --------------------
@@ -443,7 +441,7 @@ func detectEdppBackendWithDevTypeID(cards []CardSeriesInfo, hcu int, devTypeID f
 	}
 	id, err := devTypeID(hcu)
 	if err != nil {
-		glog.Warningf("EDPp backend fallback DevTypeID failed, hcu=%d, err=%v", hcu, err)
+		logAPIWarning(err, "EDPp backend fallback DevTypeID failed, hcu=%d, err=%v", hcu, err)
 		return edppBackendLegacy
 	}
 	return detectEdppBackendByDevTypeID(id)
