@@ -12,7 +12,6 @@ package dcgm
 */
 import "C"
 import (
-	"fmt"
 	"sync"
 	"unsafe"
 
@@ -36,13 +35,13 @@ var (
 )
 
 var (
-	errXhclBandwidthUnsupported = fmt.Errorf("driver does not support xhcl bandwidth (rsmi_dev_xhcl_bandwidth_get)")
-	errUmcBandwidthUnsupported  = fmt.Errorf("driver does not support umc bandwidth (rsmi_dev_umc_bandwidth_get)")
-	errDevCuUsageUnsupported    = fmt.Errorf("driver does not support cu usage (rsmi_dev_cu_usage_get)")
-	errDevHcuUtilUnsupported    = fmt.Errorf("driver does not support hcu util (rsmi_dev_hcu_util_get)")
-	errDevCuUtilUnsupported     = fmt.Errorf("driver does not support cu util (rsmi_dev_cu_util_get)")
-	errDevWaveUtilUnsupported   = fmt.Errorf("driver does not support wave util (rsmi_dev_wave_util_get)")
-	errDevSeUtilUnsupported     = fmt.Errorf("driver does not support se util (rsmi_dev_se_util_get)")
+	errXhclBandwidthUnsupported = &unsupportedError{message: "driver does not support xhcl bandwidth (rsmi_dev_xhcl_bandwidth_get)"}
+	errUmcBandwidthUnsupported  = &unsupportedError{message: "driver does not support umc bandwidth (rsmi_dev_umc_bandwidth_get)"}
+	errDevCuUsageUnsupported    = &unsupportedError{message: "driver does not support cu usage (rsmi_dev_cu_usage_get)"}
+	errDevHcuUtilUnsupported    = &unsupportedError{message: "driver does not support hcu util (rsmi_dev_hcu_util_get)"}
+	errDevCuUtilUnsupported     = &unsupportedError{message: "driver does not support cu util (rsmi_dev_cu_util_get)"}
+	errDevWaveUtilUnsupported   = &unsupportedError{message: "driver does not support wave util (rsmi_dev_wave_util_get)"}
+	errDevSeUtilUnsupported     = &unsupportedError{message: "driver does not support se util (rsmi_dev_se_util_get)"}
 )
 
 // probeDriverCaps 在 Init 成功后探测可选 RSMI 符号，仅执行一次。

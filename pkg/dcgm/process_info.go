@@ -32,7 +32,7 @@ func rsmiComputeProcessInfoGet() (processInfo []ProcessInfos, numItems int, err 
 	ret := C.rsmi_compute_process_info_get(nil, &cnumItems)
 	glog.V(5).Infof("rsmiComputeProcessInfoGet:%v, cnumItems:%v", ret, cnumItems)
 	if err := errorString(ret); err != nil {
-		return nil, 0, fmt.Errorf("Error rsmiComputeProcessInfoGet (initial call): %s", err)
+		return nil, 0, wrapAPIError("rsmiComputeProcessInfoGet (initial call)", err, "Error rsmiComputeProcessInfoGet (initial call): %s", err)
 	}
 	// 如果数量为零，返回空
 	if cnumItems == 0 {
@@ -43,7 +43,7 @@ func rsmiComputeProcessInfoGet() (processInfo []ProcessInfos, numItems int, err 
 	// 第二次调用以获取实际的数据
 	ret = C.rsmi_compute_process_info_get((*C.rsmi_process_info_t)(unsafe.Pointer(&processInfo[0])), &cnumItems)
 	if err := errorString(ret); err != nil {
-		return nil, 0, fmt.Errorf("Error rsmiComputeProcessInfoGet: %s", err)
+		return nil, 0, wrapAPIError("rsmiComputeProcessInfoGet", err, "Error rsmiComputeProcessInfoGet: %s", err)
 	}
 	numItems = int(cnumItems)
 	glog.V(5).Infof("numItems:%v,processInfo:%v", numItems, processInfo)
@@ -74,7 +74,7 @@ func getProcessInfoByPID(pid uint32) (rsmiProcessInfoV2 RsmiProcessInfoV2, err e
 	// 调用 C 函数获取进程信息
 	ret := C.rsmi_compute_process_info_by_pid_get_v2(C.uint32_t(pid), &proc)
 	if err = errorString(ret); err != nil {
-		return rsmiProcessInfoV2, fmt.Errorf("failed to get process info")
+		return rsmiProcessInfoV2, wrapAPIError("Process info query", err, "failed to get process info")
 	}
 
 	gpuCount := int(proc.usedGpus)
@@ -116,7 +116,7 @@ func rsmiComputeProcessInfoByPidGet(pid int) (proc ProcessInfos, err error) {
 	glog.V(5).Infof("rsmiComputeProcessInfoByPid: %v", pid)
 	ret := C.rsmi_compute_process_info_by_pid_get(C.uint32_t(pid), &cproc)
 	if err = errorString(ret); err != nil {
-		return proc, fmt.Errorf("Error rsmiComputeProcessInfoByPidGet: %s", err)
+		return proc, wrapAPIError("rsmiComputeProcessInfoByPidGet", err, "Error rsmiComputeProcessInfoByPidGet: %s", err)
 	}
 	glog.V(5).Infof("rsmi_compute_process_info_by_pid_get:%v,errorString: %v, cproc:%v", ret, nil, cproc)
 
@@ -137,7 +137,7 @@ func rsmiProcessInfoByDevice(pid int, dvInd int) (proc ProcessInfos, err error) 
 
 	ret := C.rsmi_compute_process_info_by_device_get(C.uint32_t(pid), C.uint32_t(dvInd), &cproc)
 	if err = errorString(ret); err != nil {
-		return proc, fmt.Errorf("Error GetProcessInfoByDevice:%v", err)
+		return proc, wrapAPIError("GetProcessInfoByDevice", err, "Error GetProcessInfoByDevice:%v", err)
 	}
 
 	proc = ProcessInfos{
@@ -163,7 +163,7 @@ func rsmiComputeProcessGpusGet(pid int) (dvIndices []int, err error) {
 		pid, ret, cnumDevices,
 	)
 	if err := errorString(ret); err != nil {
-		return dvIndices, fmt.Errorf("Error in RSMIComputeProcessGPUsGet (initial call): %s", err)
+		return dvIndices, wrapAPIError("RSMIComputeProcessGPUsGet (initial call)", err, "Error in RSMIComputeProcessGPUsGet (initial call): %s", err)
 	}
 
 	// 没有正在使用设备时不需要进行第二次调用，避免访问空切片的首元素。
@@ -182,7 +182,7 @@ func rsmiComputeProcessGpusGet(pid int) (dvIndices []int, err error) {
 		pid, ret, requestedDevices, cnumDevices, dvIndicesC,
 	)
 	if err := errorString(ret); err != nil {
-		return nil, fmt.Errorf("Error in RSMIComputeProcessGPUsGet: %s", err)
+		return nil, wrapAPIError("RSMIComputeProcessGPUsGet", err, "Error in RSMIComputeProcessGPUsGet: %s", err)
 	}
 	if cnumDevices > requestedDevices {
 		return nil, fmt.Errorf(
@@ -205,7 +205,7 @@ func rsmiDevSupportedFuncIteratorOpen(dvInd int) (iterHandle RSMIFuncIDIterHandl
 	var handle C.rsmi_func_id_iter_handle_t
 	ret := C.rsmi_dev_supported_func_iterator_open(C.uint32_t(dvInd), &handle)
 	if err = errorString(ret); err != nil {
-		return iterHandle, fmt.Errorf("Error rsmiDevSupportedFuncIteratorOpen: %s", err)
+		return iterHandle, wrapAPIError("rsmiDevSupportedFuncIteratorOpen", err, "Error rsmiDevSupportedFuncIteratorOpen: %s", err)
 	}
 	iterHandle = RSMIFuncIDIterHandle(handle)
 	return
@@ -216,7 +216,7 @@ func rsmiDevSupportedVariantIteratorOpen(iterHandle RSMIFuncIDIterHandle) (handl
 	var chandle C.rsmi_func_id_iter_handle_t
 	ret := C.rsmi_dev_supported_variant_iterator_open(C.rsmi_func_id_iter_handle_t(iterHandle), &chandle)
 	if err = errorString(ret); err != nil {
-		return iterHandle, fmt.Errorf("Error rsmiDevSupportedVariantIteratorOpen: %s", err)
+		return iterHandle, wrapAPIError("rsmiDevSupportedVariantIteratorOpen", err, "Error rsmiDevSupportedVariantIteratorOpen: %s", err)
 	}
 	handle = RSMIFuncIDIterHandle(chandle)
 	return
@@ -226,7 +226,7 @@ func rsmiDevSupportedVariantIteratorOpen(iterHandle RSMIFuncIDIterHandle) (handl
 func rsmiFuncIterNext(handle RSMIFuncIDIterHandle) (err error) {
 	ret := C.rsmi_func_iter_next(C.rsmi_func_id_iter_handle_t(handle))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmiFuncIterNext:%s", err)
+		return wrapAPIError("rsmiFuncIterNext", err, "Error rsmiFuncIterNext:%s", err)
 	}
 	return
 }
@@ -236,7 +236,7 @@ func rsmiDevSupportedFuncIteratorClose(handle RSMIFuncIDIterHandle) (err error) 
 	cHandle := C.rsmi_func_id_iter_handle_t(handle)
 	ret := C.rsmi_dev_supported_func_iterator_close(&cHandle)
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmiDevSupportedFuncIteratorClose:%s", err)
+		return wrapAPIError("rsmiDevSupportedFuncIteratorClose", err, "Error rsmiDevSupportedFuncIteratorClose:%s", err)
 	}
 	return
 }
@@ -265,7 +265,7 @@ func rsmiDevSupportedFuncIteratorClose(handle RSMIFuncIDIterHandle) (err error) 
 func rsmiEventNotificationInit(deInd int) (err error) {
 	ret := C.rsmi_event_notification_init(C.uint32_t(deInd))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Rrror rsmiEventNotificationInit:%s", err)
+		return wrapAPIError("rsmiEventNotificationInit", err, "Rrror rsmiEventNotificationInit:%s", err)
 	}
 	return
 }
@@ -274,7 +274,7 @@ func rsmiEventNotificationInit(deInd int) (err error) {
 func rsmiEventNotificationMaskSet(dvInd int, mask int64) (err error) {
 	ret := C.rsmi_event_notification_mask_set(C.uint32_t(dvInd), C.uint64_t(mask))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Rrror rsmiEventNotificationMaskSet:%s", err)
+		return wrapAPIError("rsmiEventNotificationMaskSet", err, "Rrror rsmiEventNotificationMaskSet:%s", err)
 	}
 	return
 }
@@ -284,13 +284,13 @@ func rsmiEventNotificationGet(timeoutMs int) (numElem int, datas []RSMIEEvtNotif
 	var cnumElen C.uint32_t
 	ret := C.rsmi_event_notification_get(C.int(timeoutMs), &cnumElen, nil)
 	if err = errorString(ret); err != nil {
-		return 0, nil, fmt.Errorf("Error rsmiEventNotificationGet,numElem:%s", err)
+		return 0, nil, wrapAPIError("rsmiEventNotificationGet", err, "Error rsmiEventNotificationGet,numElem:%s", err)
 	}
 	numElem = int(cnumElen)
 	cdatas := make([]C.rsmi_evt_notification_data_t, numElem)
 	ret = C.rsmi_event_notification_get(C.int(timeoutMs), &cnumElen, (*C.rsmi_evt_notification_data_t)(unsafe.Pointer(&cdatas[0])))
 	if err = errorString(ret); err != nil {
-		return numElem, nil, fmt.Errorf("Error rsmiEventNotificationGet,datas:%s", err)
+		return numElem, nil, wrapAPIError("rsmiEventNotificationGet", err, "Error rsmiEventNotificationGet,datas:%s", err)
 	}
 	datas = make([]RSMIEEvtNotificationData, numElem)
 	for i, data := range cdatas {
@@ -307,7 +307,7 @@ func rsmiEventNotificationGet(timeoutMs int) (numElem int, datas []RSMIEEvtNotif
 func rsmiEventNotificationStop(dvInd int) (err error) {
 	ret := C.rsmi_event_notification_stop(C.uint32_t(dvInd))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmiEventNotificationStop:%s", err)
+		return wrapAPIError("rsmiEventNotificationStop", err, "Error rsmiEventNotificationStop:%s", err)
 	}
 	return
 }
@@ -318,7 +318,7 @@ func printEventList(device int, delay int, eventList []string) {
 	mask := int64(0)
 
 	if err := rsmiEventNotificationInit(device); err != nil {
-		glog.Error(device, "Unable to initialize event notifications.")
+		logAPIError(err, "Device %d: Unable to initialize event notifications. Details: %v", device, err)
 		return
 	}
 
@@ -331,7 +331,7 @@ func printEventList(device int, delay int, eventList []string) {
 	}
 
 	if err := rsmiEventNotificationMaskSet(device, mask); err != nil {
-		glog.Error(device, "Unable to set event notification mask.")
+		logAPIError(err, "Device %d: Unable to set event notification mask. Details: %v", device, err)
 		return
 	}
 

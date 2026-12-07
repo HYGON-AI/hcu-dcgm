@@ -24,7 +24,7 @@ func rsmiTopoGetLinkWeight(dvIndSrc, dvIndDst int) (weight int64, err error) {
 	var cweight C.uint64_t
 	ret := C.rsmi_topo_get_link_weight(C.uint32_t(dvIndSrc), C.uint32_t(dvIndDst), &cweight)
 	if err = errorString(ret); err != nil {
-		return weight, fmt.Errorf("Error rsmiTopoGetLinkWeight:%S", err)
+		return weight, wrapAPIError("rsmiTopoGetLinkWeight", err, "Error rsmiTopoGetLinkWeight:%S", err)
 	}
 	weight = int64(cweight)
 	return
@@ -36,7 +36,7 @@ func rsmiTopoGetLinkType(dvIndSrc, dvIndDst int) (hops int64, linkType RSMIIOLin
 	var clinkType C.RSMI_IO_LINK_TYPE
 	ret := C.rsmi_topo_get_link_type(C.uint32_t(dvIndSrc), C.uint32_t(dvIndDst), &chops, &clinkType)
 	if err = errorString(ret); err != nil {
-		return hops, linkType, fmt.Errorf("Error rsmiTopoGetLinkType:%s", err)
+		return hops, linkType, wrapAPIError("rsmiTopoGetLinkType", err, "Error rsmiTopoGetLinkType:%s", err)
 	}
 	hops = int64(chops)
 	linkType = RSMIIOLinkType(clinkType)
@@ -48,7 +48,7 @@ func rsmiTopoGetNumaBodeBumber(dvInd int) (numaNode int, err error) {
 	var cnumaNode C.uint32_t
 	ret := C.rsmi_topo_get_numa_node_number(C.uint32_t(dvInd), &cnumaNode)
 	if err = errorString(ret); err != nil {
-		return numaNode, fmt.Errorf("Error rsmiTopoGetNumaBodeBumber:%s", err)
+		return numaNode, wrapAPIError("rsmiTopoGetNumaBodeBumber", err, "Error rsmiTopoGetNumaBodeBumber:%s", err)
 	}
 	numaNode = int(cnumaNode)
 	return
@@ -127,7 +127,9 @@ func DumpAllXhclLinkState(dvInd int) error {
 	for linkID := 0; linkID < linkNum; linkID++ {
 		state, err := rsmiDevXhclLinkState(dvInd, linkID)
 		if err != nil {
-			fmt.Printf("GPU %d link %d error: %v\n", dvInd, linkID, err)
+			if !logUnsupportedAPI(err) {
+				fmt.Printf("GPU %d link %d error: %v\n", dvInd, linkID, err)
+			}
 			continue
 		}
 
@@ -185,7 +187,7 @@ func rsmiXhclLinkRemoteBdfidGet(dvInd int, linkID int) (bdfid uint64, err error)
 	)
 
 	if err = errorString(ret); err != nil {
-		glog.Errorf(
+		logAPIError(err,
 			"rsmi_dev_xhcl_link_remote_bdfid_get failed: HCU: %v linkID: %v err: %v",
 			dvInd, linkID, err,
 		)

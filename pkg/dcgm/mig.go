@@ -45,7 +45,7 @@ func nvmlDeviceGetCount() (deviceCount int, err error) {
 	// 调用 C 的 nvmlDeviceGetCount 传递指针
 	ret := C.nvmlDeviceGetCount(&count)
 	if err = migErrorString(ret); err != nil {
-		return 0, fmt.Errorf("clock type not supported: %s", err)
+		return 0, wrapAPIError("MIG device count query", err, "failed to query MIG device count: %s", err)
 	}
 	deviceCount = int(count)
 	glog.V(5).Infof("deviceCount: %v", count)
@@ -57,7 +57,7 @@ func nvmlDeviceGetHandleByIndex(dvInd int) (device MIGDevice, err error) {
 	var dev C.nvmlDevice_t
 	ret := C.nvmlDeviceGetHandleByIndex(C.uint(dvInd), &dev)
 	if err = migErrorString(ret); err != nil {
-		return MIGDevice(nil), fmt.Errorf("nvmlDeviceGetHandleByIndex failed: %v", err)
+		return MIGDevice(nil), wrapAPIError("nvmlDeviceGetHandleByIndex", err, "nvmlDeviceGetHandleByIndex failed: %v", err)
 	}
 	device = MIGDevice(dev)
 	glog.V(5).Infof("nvmlDeviceGetHandleByIndex:%v", device)
@@ -68,12 +68,12 @@ func nvmlDeviceGetMigDeviceHandleByIndex(dvInd int, migId int) (migDevice MIGDev
 	// 第一步：通过索引获取设备句柄
 	device, err := nvmlDeviceGetHandleByIndex(dvInd)
 	if err != nil {
-		return migDevice, fmt.Errorf("nvmlDeviceGetHandleByIndex(%d) failed: %v", dvInd, err)
+		return migDevice, wrapAPIError("nvmlDeviceGetHandleByIndex", err, "nvmlDeviceGetHandleByIndex(%d) failed: %v", dvInd, err)
 	}
 	var migDev C.nvmlDevice_t
 	ret := C.nvmlDeviceGetMigDeviceHandleByIndex(C.nvmlDevice_t(device), C.uint(migId), &migDev)
 	if err = migErrorString(ret); err != nil {
-		return migDevice, fmt.Errorf("nvmlDeviceGetMigDeviceHandleByIndex failed: %v", err)
+		return migDevice, wrapAPIError("nvmlDeviceGetMigDeviceHandleByIndex", err, "nvmlDeviceGetMigDeviceHandleByIndex failed: %v", err)
 	}
 	migDevice = MIGDevice(migDev)
 	return
@@ -84,14 +84,14 @@ func nvmlDeviceGetMaxMigDeviceCountByIndex(dvInd int) (count int, err error) {
 	// 第一步：通过索引获取设备句柄
 	device, err := nvmlDeviceGetHandleByIndex(dvInd)
 	if err != nil {
-		return 0, fmt.Errorf("nvmlDeviceGetHandleByIndex(%d) failed: %v", dvInd, err)
+		return 0, wrapAPIError("nvmlDeviceGetHandleByIndex", err, "nvmlDeviceGetHandleByIndex(%d) failed: %v", dvInd, err)
 	}
 
 	// 第二步：拿到句柄后获取 MIG 设备数量
 	var cCount C.uint
 	ret := C.nvmlDeviceGetMaxMigDeviceCount(C.nvmlDevice_t(device), &cCount)
 	if err = migErrorString(ret); err != nil {
-		return 0, fmt.Errorf("nvmlDeviceGetMaxMigDeviceCount failed: %v", err)
+		return 0, wrapAPIError("nvmlDeviceGetMaxMigDeviceCount", err, "nvmlDeviceGetMaxMigDeviceCount failed: %v", err)
 	}
 	count = int(cCount)
 	glog.V(5).Infof("nvmlDeviceGetMaxMigDeviceCount: %v", count)
@@ -103,14 +103,14 @@ func nvmlDeviceGetAttributesByIndex(dvInd int, migId int) (attr NvmlDeviceAttrib
 	// 第一步 获取设备句柄
 	device, err := nvmlDeviceGetMigDeviceHandleByIndex(dvInd, migId)
 	if err != nil {
-		return attr, fmt.Errorf("nvmlDeviceGetMigDeviceHandleByIndex(%d) failed: %v", dvInd, err)
+		return attr, wrapAPIError("nvmlDeviceGetMigDeviceHandleByIndex", err, "nvmlDeviceGetMigDeviceHandleByIndex(%d) failed: %v", dvInd, err)
 	}
 
 	// 第二步 调用C函数并获取C结构体
 	var cAttr C.nvmlDeviceAttributes_t
 	ret := C.nvmlDeviceGetAttributes(C.nvmlDevice_t(device), &cAttr)
 	if err = migErrorString(ret); err != nil {
-		return attr, fmt.Errorf("nvmlDeviceGetAttributes failed: %v", err)
+		return attr, wrapAPIError("nvmlDeviceGetAttributes", err, "nvmlDeviceGetAttributes failed: %v", err)
 	}
 	// 第三步：C结构体转Go结构体
 	attr = NvmlDeviceAttributes{
@@ -133,7 +133,7 @@ func nvmlDeviceSetMigModeByIndex(dvInd int, mode uint32) (activationStatus uint3
 	// 获取设备句柄
 	device, err := nvmlDeviceGetHandleByIndex(dvInd)
 	if err != nil {
-		return 0, fmt.Errorf("nvmlDeviceGetHandleByIndex(%d) failed: %v", dvInd, err)
+		return 0, wrapAPIError("nvmlDeviceGetHandleByIndex", err, "nvmlDeviceGetHandleByIndex(%d) failed: %v", dvInd, err)
 	}
 
 	// C函数调用
@@ -144,7 +144,7 @@ func nvmlDeviceSetMigModeByIndex(dvInd int, mode uint32) (activationStatus uint3
 		&cActivationStatus,
 	)
 	if err = migErrorString(ret); err != nil {
-		return uint32(cActivationStatus), fmt.Errorf("nvmlDeviceSetMigMode failed: %v", err)
+		return uint32(cActivationStatus), wrapAPIError("nvmlDeviceSetMigMode", err, "nvmlDeviceSetMigMode failed: %v", err)
 	}
 	return uint32(cActivationStatus), nil
 }
@@ -176,7 +176,7 @@ func nvmlDeviceGetMigModeByIndex(dvInd int) (currentMode uint32, pendingMode uin
 		&cPendingMode,
 	)
 	if goErr := migErrorString(ret); goErr != nil {
-		err = fmt.Errorf("nvmlDeviceGetMigMode failed: %v", goErr)
+		err = wrapAPIError("nvmlDeviceGetMigMode", goErr, "nvmlDeviceGetMigMode failed: %v", goErr)
 		return
 	}
 	currentMode = uint32(cCurrentMode)
@@ -203,7 +203,7 @@ func nvmlDeviceGetGpuInstanceRemainingCapacity(dvInd int, profileId uint32) (cou
 	)
 
 	if errC := migErrorString(ret); errC != nil {
-		err = fmt.Errorf("nvmlDeviceGetGpuInstanceRemainingCapacity failed: %w", errC)
+		err = wrapAPIError("nvmlDeviceGetGpuInstanceRemainingCapacity", errC, "nvmlDeviceGetGpuInstanceRemainingCapacity failed: %w", errC)
 		return
 	}
 
@@ -231,7 +231,7 @@ func nvmlDeviceGetGpuInstanceProfileInfo(dvInd int, profileId uint32) (info Nvml
 		&cInfo,
 	)
 	if errC := migErrorString(ret); errC != nil {
-		err = fmt.Errorf("nvmlDeviceGetGpuInstanceProfileInfo failed: %w", errC)
+		err = wrapAPIError("nvmlDeviceGetGpuInstanceProfileInfo", errC, "nvmlDeviceGetGpuInstanceProfileInfo failed: %w", errC)
 		return
 	}
 
@@ -328,7 +328,7 @@ func nvmlGpuInstanceGetComputeInstanceProfileInfo(dvInd int, giId uint32, profil
 		&giHandle,
 	)
 	if errC := migErrorString(ret); errC != nil {
-		err = fmt.Errorf("nvmlDeviceGetGpuInstanceById failed: %w", errC)
+		err = wrapAPIError("nvmlDeviceGetGpuInstanceById", errC, "nvmlDeviceGetGpuInstanceById failed: %w", errC)
 		return
 	}
 
@@ -341,7 +341,7 @@ func nvmlGpuInstanceGetComputeInstanceProfileInfo(dvInd int, giId uint32, profil
 		&cInfo,
 	)
 	if errC := migErrorString(ret); errC != nil {
-		err = fmt.Errorf("nvmlGpuInstanceGetComputeInstanceProfileInfo failed: %w", errC)
+		err = wrapAPIError("nvmlGpuInstanceGetComputeInstanceProfileInfo", errC, "nvmlGpuInstanceGetComputeInstanceProfileInfo failed: %w", errC)
 		return
 	}
 
@@ -538,7 +538,7 @@ func nvmlDeviceGetGpuInstanceId(dvInd int, migId int) (gpuInstanceId uint32, err
 	// 获取设备句柄
 	device, err := nvmlDeviceGetMigDeviceHandleByIndex(dvInd, migId)
 	if err != nil {
-		return 0, fmt.Errorf("nvmlDeviceGetHandleByIndex(%d) failed: %v", dvInd, err)
+		return 0, wrapAPIError("nvmlDeviceGetHandleByIndex", err, "nvmlDeviceGetHandleByIndex(%d) failed: %v", dvInd, err)
 	}
 
 	var giId C.uint
@@ -548,7 +548,7 @@ func nvmlDeviceGetGpuInstanceId(dvInd int, migId int) (gpuInstanceId uint32, err
 	)
 
 	if errC := migErrorString(ret); errC != nil {
-		err = fmt.Errorf("nvmlDeviceGetGpuInstanceId failed: %w", errC)
+		err = wrapAPIError("nvmlDeviceGetGpuInstanceId", errC, "nvmlDeviceGetGpuInstanceId failed: %w", errC)
 		return 0, err
 	}
 	gpuInstanceId = uint32(giId)
@@ -561,7 +561,7 @@ func nvmlDeviceGetComputeInstanceId(dvInd int, migId int) (computeInstanceId uin
 	// 1. 获取设备句柄
 	device, err := nvmlDeviceGetMigDeviceHandleByIndex(dvInd, migId)
 	if err != nil {
-		err = fmt.Errorf("get device handle failed: %w", err)
+		err = wrapAPIError("get device handle", err, "get device handle failed: %w", err)
 		return
 	}
 
@@ -572,7 +572,7 @@ func nvmlDeviceGetComputeInstanceId(dvInd int, migId int) (computeInstanceId uin
 		&ciId,
 	)
 	if errC := migErrorString(ret); errC != nil {
-		err = fmt.Errorf("nvmlDeviceGetComputeInstanceId failed: %w", errC)
+		err = wrapAPIError("nvmlDeviceGetComputeInstanceId", errC, "nvmlDeviceGetComputeInstanceId failed: %w", errC)
 		return
 	}
 
@@ -586,14 +586,14 @@ func availableMigDeviceIds(dvInd int) (int, []int, error) {
 
 	device, err := nvmlDeviceGetHandleByIndex(dvInd)
 	if err != nil {
-		log.Printf("[ERROR] 获取 GPU %d 句柄失败: %v", dvInd, err)
-		return dvInd, nil, fmt.Errorf("nvmlDeviceGetHandleByIndex(%d) failed: %v", dvInd, err)
+		logAPIMessage(err, "[ERROR] 获取 GPU %d 句柄失败: %v", dvInd, err)
+		return dvInd, nil, wrapAPIError("nvmlDeviceGetHandleByIndex", err, "nvmlDeviceGetHandleByIndex(%d) failed: %v", dvInd, err)
 	}
 
 	maxMigCount, err := nvmlDeviceGetMaxMigDeviceCountByIndex(dvInd)
 	if err != nil {
-		log.Printf("[ERROR] 获取 GPU %d 最大 MIG 数失败: %v", dvInd, err)
-		return dvInd, nil, fmt.Errorf("nvmlDeviceGetMaxMigDeviceCountByIndex(%d) failed: %v", dvInd, err)
+		logAPIMessage(err, "[ERROR] 获取 GPU %d 最大 MIG 数失败: %v", dvInd, err)
+		return dvInd, nil, wrapAPIError("nvmlDeviceGetMaxMigDeviceCountByIndex", err, "nvmlDeviceGetMaxMigDeviceCountByIndex(%d) failed: %v", dvInd, err)
 	}
 	log.Printf("[DEBUG] GPU %d 最大支持的 MIG 数量: %d", dvInd, maxMigCount)
 
@@ -606,7 +606,7 @@ func availableMigDeviceIds(dvInd int) (int, []int, error) {
 			break
 		}
 		if err := migErrorString(ret); err != nil {
-			log.Printf("[WARN] GPU %d 获取 MIG device 索引 %d 失败: %v", dvInd, id, err)
+			logAPIMessage(err, "[WARN] GPU %d 获取 MIG device 索引 %d 失败: %v", dvInd, id, err)
 			continue
 		}
 		log.Printf("[DEBUG] GPU %d 获取到有效 MIG device: id=%d", dvInd, id)
@@ -629,7 +629,7 @@ func nvmlDeviceGetPciInfo(device MIGDevice) (pciInfo NvmlPciInfo, err error) {
 	// 3. 调用NVML C API
 	ret := C.nvmlDeviceGetPciInfo(cDevice, &cPciInfo)
 	if errC := migErrorString(ret); errC != nil {
-		err = fmt.Errorf("nvmlDeviceGetPciInfo failed: %w", errC)
+		err = wrapAPIError("nvmlDeviceGetPciInfo", errC, "nvmlDeviceGetPciInfo failed: %w", errC)
 		return
 	}
 
@@ -652,7 +652,7 @@ func nvmlGetSystemMigMode() (currentMode, pendingMode int, err error) {
 	// 2. 调用C API
 	ret := C.nvmlGetSystemMigMode(&cCurrent, &cPending)
 	if errC := migErrorString(ret); errC != nil {
-		err = fmt.Errorf("nvmlGetSystemMigMode failed: %w", errC)
+		err = wrapAPIError("nvmlGetSystemMigMode", errC, "nvmlGetSystemMigMode failed: %w", errC)
 		return
 	}
 

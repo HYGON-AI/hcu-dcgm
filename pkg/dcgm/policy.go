@@ -297,7 +297,7 @@ func rsmiDevPerfLevelSet(dvInd int, devPerfLevel DevPerfLevel) (err error) {
 	ret := C.rsmi_dev_perf_level_set(C.uint32_t(dvInd), C.rsmi_dev_perf_level_t(devPerfLevel))
 	glog.V(5).Infof("dev_perf_level_set ret:%v,retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("dev_perf_level_set:%s", err)
+		return wrapAPIError("dev_perf_level_set", err, "dev_perf_level_set:%s", err)
 	}
 	return
 }
@@ -307,8 +307,8 @@ func rsmiDevClkRangeSet(dvInd int, minClkValue, maxClkValue int64, clkType RSMIC
 	ret := C.rsmi_dev_clk_range_set(C.uint32_t(dvInd), C.uint64_t(minClkValue), C.uint64_t(maxClkValue), C.rsmi_clk_type_t(clkType))
 	glog.V(5).Infof("rsmi_dev_clk_range_set ret:%v, retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		glog.Errorf("Error rsmi_dev_clk_range_set:%s", err)
-		return fmt.Errorf("Error rsmi_dev_clk_range_set:%s", err)
+		logAPIError(err, "Error rsmi_dev_clk_range_set:%s", err)
+		return wrapAPIError("rsmi_dev_clk_range_set", err, "Error rsmi_dev_clk_range_set:%s", err)
 	}
 	return
 }
@@ -318,7 +318,7 @@ func rsmiDevOdVoltInfoSet(dvInd, vPoint, clkValue, voltValue int) (err error) {
 	ret := C.rsmi_dev_od_volt_info_set(C.uint32_t(dvInd), C.uint32_t(vPoint), C.uint64_t(clkValue), C.uint64_t(voltValue))
 	glog.V(5).Infof("rsmi_dev_od_volt_info_set ret:%v", ret)
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmi_dev_od_volt_info_set:%s", err)
+		return wrapAPIError("rsmi_dev_od_volt_info_set", err, "Error rsmi_dev_od_volt_info_set:%s", err)
 	}
 	return
 }
@@ -328,7 +328,7 @@ func rsmiDevOverdriveLevelSet(dvInd, od int) (err error) {
 	ret := C.rsmi_dev_overdrive_level_set(C.uint32_t(dvInd), C.uint32_t(od))
 	glog.V(5).Infof("rsmi_dev_overdrive_level_set ret:%v, retStr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmi_dev_overdrive_level_set:%s", err)
+		return wrapAPIError("rsmi_dev_overdrive_level_set", err, "Error rsmi_dev_overdrive_level_set:%s", err)
 	}
 	return
 }
@@ -338,7 +338,7 @@ func rsmiDevGpuClkFreqSet(dvInd int, clkType RSMIClkType, freqBitmask int64) (er
 	ret := C.rsmi_dev_gpu_clk_freq_set(C.uint32_t(dvInd), C.rsmi_clk_type_t(clkType), C.uint64_t(freqBitmask))
 	glog.V(5).Infof("rsmi_dev_gpu_clk_freq_set: ret: %v, retStr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmi_dev_gpu_clk_freq_set:%s", err)
+		return wrapAPIError("rsmi_dev_gpu_clk_freq_set", err, "Error rsmi_dev_gpu_clk_freq_set:%s", err)
 	}
 	return nil
 }
@@ -347,7 +347,7 @@ func rsmiDevGpuClkFreqSet(dvInd int, clkType RSMIClkType, freqBitmask int64) (er
 func rsmiDevCounterGroupSupported(dvInd int, group RSMIEventGroup) (err error) {
 	ret := C.rsmi_dev_counter_group_supported(C.uint32_t(dvInd), C.rsmi_event_group_t(group))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmi_dev_counter_group_supported:%s", err)
+		return wrapAPIError("rsmi_dev_counter_group_supported", err, "Error rsmi_dev_counter_group_supported:%s", err)
 	}
 	return
 }
@@ -357,7 +357,7 @@ func rsmiDevCounterCreate(dvInd int, eventType RSMIEventType) (eventHandle Event
 	var ceventHandle C.rsmi_event_handle_t
 	ret := C.rsmi_dev_counter_create(C.uint32_t(dvInd), C.rsmi_event_type_t(eventType), &ceventHandle)
 	if err = errorString(ret); err != nil {
-		return eventHandle, fmt.Errorf("Error rsmi_dev_counter_create:%s", err)
+		return eventHandle, wrapAPIError("rsmi_dev_counter_create", err, "Error rsmi_dev_counter_create:%s", err)
 	}
 	eventHandle = EventHandle(ceventHandle)
 	return
@@ -368,7 +368,7 @@ func rsmiDevCounterDestroy(handle EventHandle) (err error) {
 	var chandle C.rsmi_event_handle_t
 	ret := C.rsmi_dev_counter_destroy(C.rsmi_event_handle_t(chandle))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmi_dev_counter_destroy:%s", err)
+		return wrapAPIError("rsmi_dev_counter_destroy", err, "Error rsmi_dev_counter_destroy:%s", err)
 	}
 	return
 }
@@ -378,7 +378,7 @@ func rsmiCounterControl(evtHandle EventHandle, cmd RSMICounterCommand) (err erro
 	ret := C.rsmi_counter_control(C.rsmi_event_handle_t(evtHandle), C.rsmi_counter_command_t(cmd), nil)
 
 	if err := errorString(ret); err != nil {
-		return fmt.Errorf("Error in rsmi_counter_control: %s", err)
+		return wrapAPIError("rsmi_counter_control", err, "Error in rsmi_counter_control: %s", err)
 	}
 	return
 }
@@ -388,7 +388,7 @@ func rsmiCounterRead(handle EventHandle) (counterValue RSMICounterValue, err err
 	var ccounterValue C.rsmi_counter_value_t
 	ret := C.rsmi_counter_read(C.rsmi_event_handle_t(handle), &ccounterValue)
 	if err = errorString(ret); err != nil {
-		return counterValue, fmt.Errorf("Error rsmiCounterRead:%s", err)
+		return counterValue, wrapAPIError("rsmiCounterRead", err, "Error rsmiCounterRead:%s", err)
 	}
 	counterValue = RSMICounterValue{
 		Value:       uint64(ccounterValue.value),
@@ -402,7 +402,7 @@ func rsmiCounterAvailableCountersGet(dvInd int, group RSMIEventGroup) (availAble
 	var cavailAble C.uint32_t
 	ret := C.rsmi_counter_available_counters_get(C.uint32_t(dvInd), C.rsmi_event_group_t(group), &cavailAble)
 	if err = errorString(ret); err != nil {
-		return availAble, fmt.Errorf("Error rsmiCounterAvailableCountersGet:%s", err)
+		return availAble, wrapAPIError("rsmiCounterAvailableCountersGet", err, "Error rsmiCounterAvailableCountersGet:%s", err)
 	}
 	availAble = int(cavailAble)
 	return
@@ -413,7 +413,7 @@ func rsmiDevFanReset(dvInd, sensorInd int) (err error) {
 	ret := C.rsmi_dev_fan_reset(C.uint32_t(dvInd), C.uint32_t(sensorInd))
 	glog.V(5).Infof("rsmi_dev_fan_reset_ret:%v", ret)
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmi_dev_fan_reset: %s", err)
+		return wrapAPIError("rsmi_dev_fan_reset", err, "Error rsmi_dev_fan_reset: %s", err)
 	}
 	return nil
 }
@@ -423,8 +423,8 @@ func rsmiDevPowerProfileSet(dvInd int, reserved int, profile PowerProfilePresetM
 	ret := C.rsmi_dev_power_profile_set(C.uint32_t(dvInd), C.uint32_t(reserved), C.rsmi_power_profile_preset_masks_t(profile))
 	glog.V(5).Infof("rsmi_dev_power_profile_set ret:%v, retstr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		glog.Errorf("Error rsmi_dev_power_profile_set:%v", err)
-		return fmt.Errorf("Error rsmi_dev_power_profile_set:%s", err)
+		logAPIError(err, "Error rsmi_dev_power_profile_set:%v", err)
+		return wrapAPIError("rsmi_dev_power_profile_set", err, "Error rsmi_dev_power_profile_set:%s", err)
 	}
 	return
 }
@@ -434,7 +434,7 @@ func rsmiDevHSLErrorReset(dvInd int) (err error) {
 	ret := C.rsmi_dev_xgmi_error_reset(C.uint32_t(dvInd))
 	glog.V(5).Infof(" rsmi_dev_hsl_error_reset ret:%v,retStr:%v", ret, errorString(ret))
 	if err = errorString(ret); err != nil {
-		return fmt.Errorf("Error rsmiDevHSLErrorReset:%s", err)
+		return wrapAPIError("rsmiDevHSLErrorReset", err, "Error rsmiDevHSLErrorReset:%s", err)
 	}
 	return
 }
@@ -445,7 +445,7 @@ func rsmiDevHSLErrorStatus(dvInd int) (status RSMIHSLStatus, err error) {
 	ret := C.rsmi_dev_xgmi_error_status(C.uint32_t(dvInd), &cStatus)
 	glog.V(5).Infof(" rsmi_dev_hsl_error_status ret:%v,retstr:%v", ret, errorString(ret))
 	if err := errorString(ret); err != nil {
-		return status, fmt.Errorf("Error RSMIDevHSLErrorStatus: %s", err)
+		return status, wrapAPIError("RSMIDevHSLErrorStatus", err, "Error RSMIDevHSLErrorStatus: %s", err)
 	}
 	status = RSMIHSLStatus(cStatus)
 	glog.V(5).Infof("RSMIDevHSLErrorStatus:%v", status)
@@ -458,7 +458,7 @@ func rsmiDevHSLHiveIdGet(dvInd int) (hiveId int64, err error) {
 	ret := C.rsmi_dev_xgmi_hive_id_get(C.uint32_t(dvInd), &chiveId)
 	glog.V(5).Infof("rsmi_dev_hsl_hive_id_get ret:%v", ret)
 	if err = errorString(ret); err != nil {
-		return hiveId, fmt.Errorf("Error rsmiDevHSLHiveIdGet:%s", err)
+		return hiveId, wrapAPIError("rsmiDevHSLHiveIdGet", err, "Error rsmiDevHSLHiveIdGet:%s", err)
 	}
 	hiveId = int64(chiveId)
 	glog.V(5).Infof("rsmi_dev_hsl_hive_id_get hiveId:%v", hiveId)

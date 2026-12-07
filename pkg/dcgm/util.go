@@ -20,7 +20,9 @@ import "C"
 import (
 	"bufio"
 	"encoding/binary"
+	"errors"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,6 +37,74 @@ import (
 	"github.com/golang/glog"
 )
 
+const unsupportedByDeviceOrDriver = " is not supported by the current device or driver"
+
+// Only native NOT_SUPPORTED results and known missing driver symbols get this type.
+type unsupportedError struct {
+	message string
+	cause   error
+}
+
+func (e *unsupportedError) Error() string {
+	if e.message != "" {
+		return e.message
+	}
+	return "This operation" + unsupportedByDeviceOrDriver + ": " + e.cause.Error()
+}
+
+func (e *unsupportedError) Unwrap() error { return e.cause }
+
+func asUnsupported(err error) *unsupportedError {
+	// Follow single-error context, but never classify a mixed aggregate by one cause.
+	for err != nil {
+		if unsupported, ok := err.(*unsupportedError); ok {
+			return unsupported
+		}
+		err = errors.Unwrap(err)
+	}
+	return nil
+}
+
+func nativeUnsupportedError(backend string, cause error) error {
+	glog.Infof("This operation%s (%s). Details: %v", unsupportedByDeviceOrDriver, backend, cause)
+	return &unsupportedError{cause: cause}
+}
+
+func wrapAPIError(operation string, err error, failureFormat string, args ...any) error {
+	if unsupported := asUnsupported(err); unsupported != nil {
+		if unsupported == err && unsupported.message == "" {
+			cause := unsupported.cause
+			return &unsupportedError{message: operation + unsupportedByDeviceOrDriver + ": " + cause.Error(), cause: cause}
+		}
+		return &unsupportedError{message: operation + ": " + err.Error(), cause: err}
+	}
+	return fmt.Errorf(failureFormat, args...)
+}
+
+func allUnsupported(errs []error) bool {
+	for _, err := range errs {
+		if asUnsupported(err) == nil {
+			return false
+		}
+	}
+	return len(errs) != 0
+}
+
+func summarizeAPIErrors(errs []error, separator, operation, failurePrefix string) error {
+	if len(errs) == 0 {
+		return nil
+	}
+	details := make([]string, len(errs))
+	for i, err := range errs {
+		details[i] = err.Error()
+	}
+	detail := strings.Join(details, separator)
+	if allUnsupported(errs) {
+		return &unsupportedError{message: operation + " unavailable: " + detail, cause: errors.Join(errs...)}
+	}
+	return errors.New(failurePrefix + detail)
+}
+
 func errorString(result C.rsmi_status_t) error {
 	if RSMIStatus(result) == RSMI_STATUS_SUCCESS {
 		return nil
@@ -42,9 +112,15 @@ func errorString(result C.rsmi_status_t) error {
 	var cStatusString *C.char
 	statusCode := C.rsmi_status_string(result, (**C.char)(unsafe.Pointer(&cStatusString)))
 	if RSMIStatus(statusCode) != RSMI_STATUS_SUCCESS {
+		if RSMIStatus(result) == RSMI_STATUS_NOT_SUPPORTED {
+			return nativeUnsupportedError("RSMI", fmt.Errorf("RSMI_STATUS_NOT_SUPPORTED (status lookup returned %d)", statusCode))
+		}
 		return fmt.Errorf("error: %d", statusCode)
 	}
 	goStatusString := C.GoString(cStatusString)
+	if RSMIStatus(result) == RSMI_STATUS_NOT_SUPPORTED {
+		return nativeUnsupportedError("RSMI", errors.New(goStatusString))
+	}
 	return fmt.Errorf("%s", goStatusString)
 }
 
@@ -55,15 +131,59 @@ func dmiErrorString(result C.dmiStatus) error {
 	var cStatusString *C.char
 	statusCode := C.dmiGetStatusString(result, (**C.char)(unsafe.Pointer(&cStatusString)))
 	if DMIStatus(statusCode) != DMI_STATUS_SUCCESS {
+		if DMIStatus(result) == DMI_STATUS_NOT_SUPPORTED {
+			return nativeUnsupportedError("DMI", fmt.Errorf("DMI_STATUS_NOT_SUPPORTED (status lookup returned %d)", statusCode))
+		}
 		return fmt.Errorf("error: %d", statusCode)
 	}
 	goStatusString := C.GoString(cStatusString)
+	if DMIStatus(result) == DMI_STATUS_NOT_SUPPORTED {
+		return nativeUnsupportedError("DMI", errors.New(goStatusString))
+	}
 	return fmt.Errorf("%s", goStatusString)
 }
+
+// logUnsupportedAPI 仅记录明确的不支持，不缓存状态或改变返回错误。
+func logUnsupportedAPI(err error) bool {
+	if asUnsupported(err) != nil {
+		glog.Infof("%v", err)
+		return true
+	}
+	return false
+}
+
+func apiFailureMessage(err error, message string) string {
+	if asUnsupported(err) != nil {
+		return err.Error()
+	}
+	return message
+}
+
+func logAPIError(err error, format string, args ...interface{}) {
+	if !logUnsupportedAPI(err) {
+		glog.Errorf(format, args...)
+	}
+}
+
+func logAPIWarning(err error, format string, args ...interface{}) {
+	if !logUnsupportedAPI(err) {
+		glog.Warningf(format, args...)
+	}
+}
+
+func logAPIMessage(err error, format string, args ...interface{}) {
+	if !logUnsupportedAPI(err) {
+		log.Printf(format, args...)
+	}
+}
+
 func migErrorString(result C.nvmlReturn_t) error {
 	code := NvmlReturn(result)
 	if code == NVML_SUCCESS {
 		return nil
+	}
+	if code == NVML_ERROR_NOT_SUPPORTED || code == NVML_ERROR_VGPU_ECC_NOT_SUPPORTED || code == NVML_ERROR_FREQ_NOT_SUPPORTED {
+		return nativeUnsupportedError("MIG", fmt.Errorf("%s (code=%d)", nvmlErrorCodeMap[code], code))
 	}
 	if msg, ok := nvmlErrorCodeMap[code]; ok {
 		return fmt.Errorf("MIG error: %s (code=%d)", msg, int(code))
@@ -76,7 +196,7 @@ func go_rsmi_status_string(status RSMIStatus) (statusStr string, err error) {
 	var cstatusStr *C.char
 	ret := C.rsmi_status_string(C.rsmi_status_t(status), (**C.char)(unsafe.Pointer(&cstatusStr)))
 	if err = errorString(ret); err != nil {
-		return statusStr, fmt.Errorf("Error go_rsmi_status_string:%s", err)
+		return statusStr, wrapAPIError("go_rsmi_status_string", err, "Error go_rsmi_status_string:%s", err)
 	}
 	statusStr = C.GoString(cstatusStr)
 	return
@@ -860,8 +980,9 @@ func IsDriverMajorVersion63(version string) bool {
 	return v == "6.3" || strings.HasPrefix(v, "6.3.")
 }
 
+// NormalizeDevTypeName 保留第一个英文逗号或空格前的卡型号。
 func NormalizeDevTypeName(devTypeName string) string {
-	if i := strings.IndexByte(devTypeName, ','); i >= 0 {
+	if i := strings.IndexAny(devTypeName, ", "); i >= 0 {
 		return devTypeName[:i]
 	}
 	return devTypeName
