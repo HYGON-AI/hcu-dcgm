@@ -19,7 +19,7 @@
     "cluster_mutating_tests": "默认值：1=执行会改变集群状态的用例（资源不足、插件重启）；谨慎环境请改为 0",
     "cluster_namespace": "默认值：集群测试使用的命名空间",
     "k8s_node": "默认值：空=不固定节点；测试镜像只导入本机时建议填写本机节点名",
-    "resource_prefix": "默认值：资源名前缀（空=自动识别 hygon.com/hcunum、hygon.com/hcunum、hygon.com/hcu）",
+    "resource_prefix": "默认值：资源名前缀（空=自动识别 hygon.com/hcunum、hygon.com/hcu）",
     "vdev_conf_dir": "默认值：vHCU 配置文件目录（驱动安装位置，一般无需修改）",
     "dri_dir": "默认值：DRM 设备节点目录（一般无需修改）",
     "kfd_device": "默认值：KFD 设备节点路径（容器透传用，一般无需修改）",

@@ -40,11 +40,10 @@ def _resource_mode(nodes):
 
     前缀可配置（2026-11）：识别顺序为
       1. hygon.com/hcunum（官方文档 5.1 的 HCU 前缀，开源后命名）；
-      2. hygon.com/hcunum（HAMi/vHCU 模式的历史前缀，开源前命名）；
-      3. hygon.com/hcu（普通设备插件的整卡资源）。
-    注意：混合模式下 hygon.com/hcunum 与 hygon.com/hcunum 可能注册但
-    allocatable 为 0（vHCU 动态切分未启用），此时以实际可分配量 > 0 的
-    资源为准，否则 Pod 会因申请 0 容量资源而 Pending。
+      2. hygon.com/hcu（普通设备插件的整卡资源）。
+    注意：混合模式下 hygon.com/hcunum 可能注册但 allocatable 为 0
+    （vHCU 动态切分未启用），此时以实际可分配量 > 0 的资源为准，
+    否则 Pod 会因申请 0 容量资源而 Pending。
     """
     order = ["hygon.com/hcunum", "hygon.com/hcu"]
     for node in nodes:
@@ -254,7 +253,7 @@ def _require_volcano(ctx, config=False):
 def _hami_present(ctx, nodes=None):
     nodes = nodes or _nodes(ctx)
     mode, key, _ = _resource_mode(nodes)
-    # hygon.com/hcunum、hygon.com/hcunum 可分配量 > 0 才视为 vHCU 动态切分可用
+    # hygon.com/hcunum 可分配量 > 0 才视为 vHCU 动态切分可用
     if mode == "vhcu":
         return True
     for kind in ("pods", "daemonsets", "deployments"):
@@ -596,9 +595,8 @@ def vol_013(ctx):
 
 # ---------------------------------------------------------------------------
 # PX-001~006 资源名前缀配置化测试（组长要求 2026-11 会议纪要）
-# 背景：开源前为历史前缀（hygon.com/hcu*）；开源合规审查后统一 HCU 前缀
-# （3.0.0/3.0.1 硬切换）；后续前缀改为配置字段（可配 GPU/HCU 等任意值），
-# 测试需覆盖不同命名场景。
+# 背景：开源合规审查后统一 HCU 前缀（3.0.0/3.0.1 硬切换）；后续前缀改为
+# 配置字段（可配 GPU/HCU 等任意值），测试需覆盖不同命名场景。
 # ---------------------------------------------------------------------------
 
 @case("VHCU-PX-001", "资源名前缀现状确认", "K8S", priority="P0")
@@ -638,12 +636,12 @@ def px_002(ctx):
     ctx.expect(rc != 0, "HCU 前缀 Pod 删除后资源未回收")
 
 
-@case("VHCU-PX-003", "历史前缀全流程（同机线复测）", "K8S", priority="P0")
+@case("VHCU-PX-003", "全资源形态全流程（同机线复测）", "K8S", priority="P0")
 def px_003(ctx):
     _enabled(ctx)
     nodes = _nodes(ctx)
     keys = _all_hygon_keys(nodes)
-    # 历史前缀候选：hygon.com/hcunum（动态切分）、hygon.com/hcu（整卡）、
+    # 候选资源形态：hygon.com/hcunum（动态切分）、hygon.com/hcu（整卡）、
     # hygon.com/hcu-share-*（预切分）
     candidates = ["hygon.com/hcunum", "hygon.com/hcu"] + \
                  [k for k in keys if "share" in k]
@@ -657,23 +655,23 @@ def px_003(ctx):
         if picked:
             break
     if picked is None:
-        ctx.skip("当前节点无历史前缀可申请资源（注册名：%s），"
-                 "双前缀同机线测试待版本支持" % ", ".join(keys))
-    ctx.steps.append("历史前缀全流程使用资源：%s" % picked)
-    name = _pod_name("vhcu-px-legacy")
+        ctx.skip("当前节点无可申请的 HCU 资源（注册名：%s），"
+                 "待版本支持" % ", ".join(keys))
+    ctx.steps.append("全资源形态全流程使用资源：%s" % picked)
+    name = _pod_name("vhcu-px-any")
     manifest = _pod_manifest(ctx, name, picked, 1)
     try:
         _apply_pod(ctx, manifest)
         pod = _wait_phase(ctx, name)
         ctx.expect(pod.get("status", {}).get("phase") == "Running",
-                   "历史前缀 Pod 未进入 Running")
+                   "全资源形态 Pod 未进入 Running")
         rc, out = _exec_probe(ctx, name)
         ctx.steps.append("容器内设备信息：\n" + out[-500:])
-        ctx.expect(rc == 0, "历史前缀 Pod 内设备查询失败")
+        ctx.expect(rc == 0, "全资源形态 Pod 内设备查询失败")
     finally:
         _delete_pod(ctx, name)
     rc, out, _ = _pod_json(ctx, name)
-    ctx.expect(rc != 0, "历史前缀 Pod 删除后资源未回收")
+    ctx.expect(rc != 0, "全资源形态 Pod 删除后资源未回收")
 
 
 @case("VHCU-PX-004", "自定义前缀压测（GPU 等任意配置）", "K8S",
