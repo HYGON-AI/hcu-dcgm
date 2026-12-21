@@ -4,7 +4,7 @@
  *
  * @file        dmi.h
  *
- * @brief       Header file for hygon dcu device management interface.
+ * @brief       Header file for hygon hcu device management interface.
  *
  * @author      Yu Anxiong<yuanxiong@hygon.cn>
  * @date        2022/09/30
