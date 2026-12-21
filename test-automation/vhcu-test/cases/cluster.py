@@ -46,7 +46,7 @@ def _resource_mode(nodes):
     allocatable 为 0（vHCU 动态切分未启用），此时以实际可分配量 > 0 的
     资源为准，否则 Pod 会因申请 0 容量资源而 Pending。
     """
-    order = ["hygon.com/hcunum", "hygon.com/hcunum", "hygon.com/hcu"]
+    order = ["hygon.com/hcunum", "hygon.com/hcu"]
     for node in nodes:
         capacity, allocatable = _resource_view(node)
         for key in order:
