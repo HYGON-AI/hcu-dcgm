@@ -15,7 +15,7 @@ spec:
       hostNetwork: true
       containers:
         - name: hcu-dcgm
-          image: image.sourcefind.cn:5000/dcu/admin/base/dcu-dcgm:v2.1.0
+          image: image.sourcefind.cn:5000/hcu/admin/base/hcu-dcgm:v2.1.0
           imagePullPolicy: IfNotPresent  # 如果节点上已有镜像就不会再拉取
           command: ["/bin/bash", "-c"]
           args:

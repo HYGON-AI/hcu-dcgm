@@ -42,7 +42,7 @@ extract_pdf.js
 scripts/
 
 # 本地资料目录
-/dcuinfo
+/hcuinfo
 /dockerfile/
 /test/
 /tools/

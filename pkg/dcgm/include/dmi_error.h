@@ -4,7 +4,7 @@
  *
  * @file        dmi_error.h
  *
- * @brief       Header file for error of hygon dcu device virtual interface.
+ * @brief       Header file for error of hygon hcu device virtual interface.
  *
  * @author      Liu Jiangting<liujiangting@hygon.cn>
  * @date        2023/04/03

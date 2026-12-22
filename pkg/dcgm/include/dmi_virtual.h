@@ -4,7 +4,7 @@
  *
  * @file        dmi_virtual.h
  *
- * @brief       Header file for hygon dcu device virtual interface.
+ * @brief       Header file for hygon hcu device virtual interface.
  *
  * @author      Wang Yan<wangwy@hygon.cn>
  * @date        2022/09/30
