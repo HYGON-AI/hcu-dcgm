@@ -589,7 +589,7 @@ run_http_tests() {
     http_get "device/waveutil"              "/device/waveutil/${DV}"
     http_get "metricgroups/hcus"            "/metricgroups/hcus/${DV}"
     http_get "policies/hcus"                "/policies/hcus/${DV}"
-    http_get "HyLinkStatusByDcuId"          "/HyLinkStatusByDcuId/${DV}" "依赖 HSL 设备状态" environment
+    http_get "HyLinkStatusByHcuId"          "/HyLinkStatusByHcuId/${DV}" "依赖 HSL 设备状态" environment
     http_get "hswfw[sysfs]"                 "/hswfw/${DV}" "依赖 sysfs/debugfs" environment
     http_get "boost/GET[sysfs]"             "/boost/${DV}" "依赖 sysfs/debugfs" environment
     http_get "fdrhistory[sysfs]"            "/fdrhistory/${DV}" "依赖 sysfs/debugfs" environment

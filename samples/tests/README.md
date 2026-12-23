@@ -9,3 +9,8 @@
 ```bash
 go test ./pkg/... ./samples/tests/...
 ```
+
+## 客户自测
+
+- [vHCU 分层自测与驱动兼容复测](vhcu/README.md)：`sh samples/tests/vhcu/verify.sh`，默认三方只读；`--test-hy`、`--test-c`、`--test-go` 可任选组合，显示错误概括、执行表、比较表并保留完整日志。写入保持全三方核验。
+- 此入口是全项目自测的 vHCU 部分；其他 HTTP/CLI 检查见项目根目录 `test_get_apis.sh`。

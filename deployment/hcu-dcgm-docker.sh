@@ -11,5 +11,5 @@ docker run --name hcu-dcgm --init -d --privileged \
   -v /etc/vdev:/etc/vdev \
   -v /opt/hyhal:/opt/hyhal \
   -p 16081:16081 \
-  image.sourcefind.cn:5000/dcu/admin/base/dcu-dcgm:v2.1.0 \
+  image.sourcefind.cn:5000/hcu/admin/base/hcu-dcgm:v2.1.0 \
   /bin/bash -c "/usr/local/bin/start-dcgm.sh"

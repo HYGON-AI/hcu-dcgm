@@ -89,6 +89,17 @@ curl -G http://localhost:16081/NumMonitorDevices
 
 `dcgmi` 的完整命令帮助可通过 `./dcgmi --help` 查看；设备信息、拓扑和诊断示例见 `samples/`。
 
+### vHCU 分层自测
+
+```sh
+# 默认只读，直接比对 hy-smi、底层 C 接口和当前 Go API。
+sh samples/tests/vhcu/verify.sh
+# 可分别测试，也可任选两层：--test-hy / --test-c / --test-go。
+sh samples/tests/vhcu/verify.sh --test-c --test-go
+```
+
+支持 7 种只读组合，终端显示错误概括、接口执行表与结果比较表；完整错误、原始状态码和日志保存在 `test-results/vhcu/`。客户操作、显式三方写入、驱动升级前后复测及错误排查见 [vHCU 自测使用文档](samples/tests/vhcu/README.md)。本工具覆盖 vHCU，其他 HTTP/CLI 检查可使用前述 `test_get_apis.sh`。
+
 ### 作为 Go 库引用
 
 项目 Go 模块路径为 `github.com/HYGON-AI/hcu-dcgm/v3`。

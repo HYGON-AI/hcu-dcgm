@@ -124,9 +124,6 @@ func Init() (err error) {
 		}
 		time.Sleep(restartTimeout) // 等待10秒后再次重试
 	}
-	glog.V(5).Infof("================================================================")
-	// 返回 listErr（如果有），否则返回 nil
-	return listErr
 }
 
 // @Summary 关闭 DCGM
