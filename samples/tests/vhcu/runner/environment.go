@@ -52,12 +52,27 @@ func (v *Verifier) collectEnvironment() {
 		environment[name] = runProcess(v.ctx, commands[name], v.raw, "env-"+name, 10, nil, v.root)
 	}
 	files := M{}
-	for _, path := range []string{"/etc/os-release", "/sys/module/hydcu/version", "/sys/module/hydcu/srcversion", "/sys/module/hycu/version", "/sys/module/hycu/srcversion", "/opt/dtk/.info/version-dev"} {
-		b, err := os.ReadFile(path)
-		if err != nil {
-			files[path] = M{"available": false, "error": err.Error()}
-		} else {
-			files[path] = M{"available": true, "value": strings.TrimSpace(string(b))}
+	for _, pattern := range []string{"/etc/os-release", "/sys/module/h*cu/version", "/sys/module/h*cu/srcversion", "/opt/dtk/.info/version-dev"} {
+		paths := []string{pattern}
+		if strings.ContainsAny(pattern, "*?[") {
+			matches, err := filepath.Glob(pattern)
+			if err != nil {
+				files[pattern] = M{"available": false, "error": err.Error()}
+				continue
+			}
+			paths = matches
+			if len(paths) == 0 {
+				files[pattern] = M{"available": false, "error": "no matching path"}
+				continue
+			}
+		}
+		for _, path := range paths {
+			b, err := os.ReadFile(path)
+			if err != nil {
+				files[path] = M{"available": false, "error": err.Error()}
+			} else {
+				files[path] = M{"available": true, "value": strings.TrimSpace(string(b))}
+			}
 		}
 	}
 	environment["files"] = files
