@@ -17,6 +17,15 @@ package dcgm
 #include <dmi_error.h>
 #include <dmi.h>
 #include <dmi_mig.h>
+
+// 旧库可能没有 UID 符号。弱引用允许立即绑定的进程启动，调用前检查函数地址。
+#pragma weak rsmi_dev_unique_id_get
+static inline rsmi_status_t dcgm_read_unique_id(uint32_t index, uint64_t *id) {
+	if (!rsmi_dev_unique_id_get) {
+		return RSMI_STATUS_NOT_SUPPORTED;
+	}
+	return rsmi_dev_unique_id_get(index, id);
+}
 */
 import "C"
 import (
@@ -174,7 +183,7 @@ func rsmiDevDrmRenderMinorGet(dvInd int) int {
 // rsmiDevUniqueIdGet 获取设备唯一id
 func rsmiDevUniqueIdGet(dvInd int) (uniqueId int64, err error) {
 	var cuniqueId C.uint64_t
-	ret := C.rsmi_dev_unique_id_get(C.uint32_t(dvInd), &cuniqueId)
+	ret := C.dcgm_read_unique_id(C.uint32_t(dvInd), &cuniqueId)
 	if err = errorString(ret); err != nil {
 		logAPIError(err, "Error rsmi_dev_unique_id_get:%v, retstr:%v", ret, err)
 		return uniqueId, wrapAPIError("rsmi_dev_unique_id_get", err, "Error rsmi_dev_unique_id_get:%s", err)

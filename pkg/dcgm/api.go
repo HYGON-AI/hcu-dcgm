@@ -124,9 +124,6 @@ func Init() (err error) {
 		}
 		time.Sleep(restartTimeout) // 等待10秒后再次重试
 	}
-	glog.V(5).Infof("================================================================")
-	// 返回 listErr（如果有），否则返回 nil
-	return listErr
 }
 
 // @Summary 关闭 DCGM
@@ -1261,6 +1258,11 @@ func DeviceInfos() (deviceInfos []DeviceInfo, err error) {
 		pciBusNumber := fmt.Sprintf("%04x:%02x:%02x.%x", domain, bus, dev, function)
 		//设备序列号
 		deviceId, _ := rsmiDevSerialNumberGet(i)
+		// UID 是可选信息，单卡无有效 UID 时仍返回该卡的 SN 和其他信息。
+		uniqueId, uidErr := GetDeviceUniqueId(i)
+		if uidErr != nil || uniqueId == "0x0000000000000000" {
+			uniqueId = ""
+		}
 		//获取设备类型标识id
 		//devTypeId, _ := rsmiDevIdGet(i)
 		//devType := fmt.Sprintf("%x", devTypeId)
@@ -1288,6 +1290,7 @@ func DeviceInfos() (deviceInfos []DeviceInfo, err error) {
 		deviceInfo := DeviceInfo{
 			DvInd:             i,
 			DeviceId:          deviceId,
+			UniqueId:          uniqueId,
 			DevType:           devType,
 			DevTypeName:       devTypeName,
 			SubsystemTypeId:   subsystemTypeId,

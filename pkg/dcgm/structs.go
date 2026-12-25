@@ -733,8 +733,10 @@ type MonitorInfo struct {
 type DeviceInfo struct {
 	// DvInd 设备索引
 	DvInd int
-	// DeviceId 设备ID
+	// DeviceId 设备序列号（SN）
 	DeviceId string
+	// UniqueId 硬件 UID（0x 加 16 位十六进制），不支持、读取失败或为零时留空
+	UniqueId string
 	// DevType 设备类型
 	DevType string
 	// DevTypeName 设备类型名称

@@ -764,24 +764,35 @@ func extractFloat32Array(ptr *C.float, length int) []float32 {
 	return slice
 }
 
-// CheckLive 执行两个命令，并检查输出是否包含 "live"。
-// 如果两个命令的输出均为空或都不包含 "live"，则等待 10 秒后重试，最多尝试 6 次。
-// 如果在任意一次中检测到 "live"，则立即结束并返回 true，否则返回 false。
+// CheckLive 扫描 HCU 驱动模块的 initstate，并检查输出是否包含 "live"。
+// 如果匹配路径的输出均为空或都不包含 "live"，则等待 10 秒后重试，最多尝试 16 次。
+// 如果在任意一次检测到 "live"，则立即结束并返回 true，否则返回 false。
 func checkDriverLive() bool {
-	cmd1 := "cat /sys/module/hycu/initstate"
-	cmd2 := "cat /sys/module/hydcu/initstate"
-
 	for i := 0; i < 16; i++ {
-		// 执行命令
-		out1, _ := exec.Command("bash", "-c", cmd1).Output()
-		out2, _ := exec.Command("bash", "-c", cmd2).Output()
-		output1 := strings.TrimSpace(string(out1))
-		output2 := strings.TrimSpace(string(out2))
+		paths, err := filepath.Glob("/sys/module/h*cu/initstate")
+		if err != nil {
+			glog.V(5).Infof("Attempt %d: driver initstate glob failed: %v", i+1, err)
+			paths = nil
+		}
+		outputs := make([]string, 0, len(paths))
+		for _, path := range paths {
+			out, readErr := os.ReadFile(path)
+			if readErr == nil {
+				outputs = append(outputs, strings.TrimSpace(string(out)))
+			}
+		}
 
-		glog.V(5).Infof("Attempt %d: Command 1 Output: %s, Command 2 Output: %s", i+1, output1, output2)
+		glog.V(5).Infof("Attempt %d: Driver initstate outputs: %v", i+1, outputs)
 
-		// 判断是否含有 "live"
-		if strings.Contains(output1, "live") || strings.Contains(output2, "live") {
+		// 任一路径检测到 "live" 即保持原有成功逻辑。
+		live := false
+		for _, output := range outputs {
+			if strings.Contains(output, "live") {
+				live = true
+				break
+			}
+		}
+		if live {
 			glog.V(5).Infof("Detected 'live', exiting loop.")
 			return true
 		}
