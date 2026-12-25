@@ -244,16 +244,7 @@ func compareValues(values M, dynamic bool, tolerance *float64) M {
 		same = same && equal(present[0], present[i])
 	}
 	if dynamic && tolerance != nil && len(present) >= 2 {
-		min, max := math.Inf(1), math.Inf(-1)
-		for _, x := range present {
-			n, err := strconv.ParseFloat(fmt.Sprint(x), 64)
-			if err != nil {
-				n = math.NaN()
-			}
-			min = math.Min(min, n)
-			max = math.Max(max, n)
-		}
-		same = max-min <= *tolerance
+		same = withinTolerance(present, *tolerance)
 	}
 	status := "PASS"
 	switch {

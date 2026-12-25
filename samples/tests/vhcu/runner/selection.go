@@ -39,6 +39,21 @@ func (v *Verifier) layerEnabled(layer string) bool {
 	return false
 }
 
+func withinTolerance(values []any, tolerance float64) bool {
+	if len(values) == 0 {
+		return false
+	}
+	low, high := math.Inf(1), math.Inf(-1)
+	for _, value := range values {
+		n, err := strconv.ParseFloat(text(value), 64)
+		if err != nil || math.IsNaN(n) || math.IsInf(n, 0) {
+			return false
+		}
+		low, high = math.Min(low, n), math.Max(high, n)
+	}
+	return high-low <= tolerance
+}
+
 // Capability comes from the corresponding API, never from whether a value happened
 // to be returned. A failed required participant therefore cannot disappear.
 func readFieldSupported(name, layer string) bool {
@@ -103,15 +118,7 @@ func (v *Verifier) compareRead(name string, values M, dynamic bool) M {
 			}
 		}
 		if dynamic && v.args.Tolerance != nil {
-			low, high := math.Inf(1), math.Inf(-1)
-			for _, value := range present {
-				n, err := strconv.ParseFloat(text(value), 64)
-				if err != nil {
-					n = math.NaN()
-				}
-				low, high = math.Min(low, n), math.Max(high, n)
-			}
-			same = high-low <= *v.args.Tolerance
+			same = withinTolerance(present, *v.args.Tolerance)
 		}
 		if !same {
 			r["status"] = "FAIL"

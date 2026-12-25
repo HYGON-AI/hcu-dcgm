@@ -482,6 +482,7 @@ func TestDefaultReadonlyNeverMutates(t *testing.T) {
 }
 
 func TestComparisons(t *testing.T) {
+	tolerance := 1.0
 	for _, tt := range []struct {
 		values    M
 		dynamic   bool
@@ -493,6 +494,7 @@ func TestComparisons(t *testing.T) {
 		{M{"hy": 8, "c": 8}, false, nil, "N/A"},
 		{M{}, false, nil, "N/A"},
 		{M{"hy": 8, "c": 8, "go": 9}, true, nil, "WARN"},
+		{M{"hy": "unknown", "c": "unavailable", "go": "n/a"}, true, &tolerance, "FAIL"},
 	} {
 		if got := compareValues(tt.values, tt.dynamic, tt.tolerance)["status"]; got != tt.want {
 			t.Fatal(got, tt.want)

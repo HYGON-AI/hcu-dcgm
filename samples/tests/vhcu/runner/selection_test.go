@@ -165,6 +165,9 @@ func TestSelectedDynamicToleranceAndMissingDoesNotPass(t *testing.T) {
 	if got := h.v.compareRead("vbusy[7].busy", M{"c": 0, "go": 10}, true); got["status"] != "FAIL" {
 		t.Fatal(got)
 	}
+	if got := h.v.compareRead("vbusy[7].busy", M{"c": "unknown", "go": "n/a"}, true); got["status"] != "FAIL" {
+		t.Fatal(got)
+	}
 	if got := h.v.compareRead("vbusy[7].busy", M{"c": 0}, true); got["status"] != "N/A" {
 		t.Fatal(got)
 	}
