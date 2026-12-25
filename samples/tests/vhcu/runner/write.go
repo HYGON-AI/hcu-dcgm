@@ -258,16 +258,12 @@ func (v *Verifier) writeTests() error {
 				return errors.New("update did not reach expected resources")
 			}
 			if v.args.All && destruction == "destroy" {
-				if layer == "hy" {
-					v.call("hy", "cycle", id, 0, 0)
-				} else {
-					if _, err = v.mutate(layer, "cycle", id, 0, 0); err != nil {
-						return err
-					}
-					v.owned[id]["uncertain"] = false
-					if err = v.persist(nil); err != nil {
-						return err
-					}
+				if _, err = v.mutate(layer, "cycle", id, 0, 0); err != nil {
+					return err
+				}
+				v.owned[id]["uncertain"] = false
+				if err = v.persist(nil); err != nil {
+					return err
 				}
 			}
 			if destruction == "destroy_all" {
