@@ -149,6 +149,17 @@ func execute(op string, id, cus, mem int) (data any, err error) {
 	return
 }
 
+func parseArg(args []string, index int) (int, error) {
+	if index >= len(args) {
+		return 0, nil
+	}
+	n, err := strconv.Atoi(args[index])
+	if err != nil {
+		return 0, fmt.Errorf("argument %d (%q) must be an integer: %w", index, args[index], err)
+	}
+	return n, nil
+}
+
 func main() {
 	_ = flag.Set("logtostderr", "true")
 	flag.Parse()
@@ -184,17 +195,19 @@ func main() {
 		emit(map[string]any{"shutdown": true}, err)
 		return
 	}
-	arg := func(index int) int {
-		if index >= len(os.Args) {
-			return 0
-		}
-		n, err := strconv.Atoi(os.Args[index])
+	args := [3]int{}
+	var err error
+	for i := range args {
+		args[i], err = parseArg(os.Args, i+2)
 		if err != nil {
-			panic(err)
+			if shutdown := dcgm.ShutDown(); shutdown != nil {
+				err = fmt.Errorf("%w; dcgm.ShutDown: %v", err, shutdown)
+			}
+			emit(nil, err)
+			os.Exit(1)
 		}
-		return n
 	}
-	data, err := execute(os.Args[1], arg(2), arg(3), arg(4))
+	data, err := execute(os.Args[1], args[0], args[1], args[2])
 	if shutdown := dcgm.ShutDown(); shutdown != nil && err == nil {
 		err = shutdown
 	}
